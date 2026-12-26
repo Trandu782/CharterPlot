@@ -14,6 +14,26 @@ import {
   type CournotProfitGrid,
 } from '../economics/cournot-oligopoly';
 import {
+  computeEffDurGrid,
+  type EffDurGrid,
+  type EffectiveDurationKrdParams,
+} from '../fixed-income/effective-duration-krd';
+import {
+  computeFrnMmGrid,
+  type FrnMmGrid,
+  type FrnMoneyMarketParams,
+} from '../fixed-income/frn-money-market';
+import {
+  computeForwardSurfaceGrid,
+  type ForwardSurfaceGrid,
+  type SpotParForwardParams,
+} from '../fixed-income/spot-par-forward-curves';
+import {
+  computeYieldSpreadsGrid,
+  type YieldSpreadsGrid,
+  type YieldSpreadsParams,
+} from '../fixed-income/yield-spreads';
+import {
   computeDcfSensitivityGrid,
   type DcfParams,
   type DcfSensitivityGrid,
@@ -77,6 +97,30 @@ export type SurfaceWorkerRequest =
       requestId: number;
       params: MmTradeoffParams;
       gridSize?: number;
+    }
+  | {
+      kind: 'fi-yield-spreads-grid';
+      requestId: number;
+      params: YieldSpreadsParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'fi-frn-mm-grid';
+      requestId: number;
+      params: FrnMoneyMarketParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'fi-forward-surface-grid';
+      requestId: number;
+      params: SpotParForwardParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'fi-effdur-grid';
+      requestId: number;
+      params: EffectiveDurationKrdParams;
+      gridSize?: number;
     };
 
 export type SurfaceWorkerResponse =
@@ -86,7 +130,11 @@ export type SurfaceWorkerResponse =
   | { kind: 'regression-sse-grid'; requestId: number; grid: SseGrid2D }
   | { kind: 'cournot-profit-grid'; requestId: number; grid: CournotProfitGrid }
   | { kind: 'real-options-npv-grid'; requestId: number; grid: RealOptionsNpvGrid }
-  | { kind: 'mm-value-surface-grid'; requestId: number; grid: MmValueSurfaceGrid };
+  | { kind: 'mm-value-surface-grid'; requestId: number; grid: MmValueSurfaceGrid }
+  | { kind: 'fi-yield-spreads-grid'; requestId: number; grid: YieldSpreadsGrid }
+  | { kind: 'fi-frn-mm-grid'; requestId: number; grid: FrnMmGrid }
+  | { kind: 'fi-forward-surface-grid'; requestId: number; grid: ForwardSurfaceGrid }
+  | { kind: 'fi-effdur-grid'; requestId: number; grid: EffDurGrid };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -148,6 +196,42 @@ ctx.onmessage = (event: MessageEvent<SurfaceWorkerRequest>) => {
       const grid = computeMmValueSurfaceGrid(msg.params, msg.gridSize ?? 28);
       ctx.postMessage({
         kind: 'mm-value-surface-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'fi-yield-spreads-grid': {
+      const grid = computeYieldSpreadsGrid(msg.params, msg.gridSize ?? 28);
+      ctx.postMessage({
+        kind: 'fi-yield-spreads-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'fi-frn-mm-grid': {
+      const grid = computeFrnMmGrid(msg.params, msg.gridSize ?? 28);
+      ctx.postMessage({
+        kind: 'fi-frn-mm-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'fi-forward-surface-grid': {
+      const grid = computeForwardSurfaceGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'fi-forward-surface-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'fi-effdur-grid': {
+      const grid = computeEffDurGrid(msg.params, msg.gridSize ?? 28);
+      ctx.postMessage({
+        kind: 'fi-effdur-grid',
         requestId: msg.requestId,
         grid,
       } satisfies SurfaceWorkerResponse);

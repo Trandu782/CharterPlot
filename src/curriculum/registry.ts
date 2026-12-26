@@ -65,6 +65,28 @@ import { waccLeverageDefinition } from '@/visualizers/cf-wacc-operating-financia
 import { WaccLeverageChart } from '@/visualizers/cf-wacc-operating-financial-leverage/WaccLeverageChart';
 import { mmStaticTradeoffDefinition } from '@/visualizers/cf-mm-static-tradeoff-structure/definition';
 import { MmStaticTradeoffChart } from '@/visualizers/cf-mm-static-tradeoff-structure/MmStaticTradeoffChart';
+import { bondCashflowStructuresDefinition } from '@/visualizers/fi-bond-cashflow-structures-convertibles/definition';
+import { BondCashflowStructuresChart } from '@/visualizers/fi-bond-cashflow-structures-convertibles/BondCashflowStructuresChart';
+import { repoMarginDefinition } from '@/visualizers/fi-repo-margin-mechanics/definition';
+import { RepoMarginMechanicsChart } from '@/visualizers/fi-repo-margin-mechanics/RepoMarginMechanicsChart';
+import { periodicityYtwDefinition } from '@/visualizers/fi-periodicity-ytc-ytw-lab/definition';
+import { PeriodicityYtwChart } from '@/visualizers/fi-periodicity-ytc-ytw-lab/PeriodicityYtwChart';
+import { yieldSpreadsDefinition } from '@/visualizers/fi-yield-spreads-g-i-z-oas/definition';
+import { YieldSpreadsChart } from '@/visualizers/fi-yield-spreads-g-i-z-oas/YieldSpreadsChart';
+import { frnMoneyMarketDefinition } from '@/visualizers/fi-frn-discount-margin-money-market/definition';
+import { FrnMoneyMarketChart } from '@/visualizers/fi-frn-discount-margin-money-market/FrnMoneyMarketChart';
+import { spotParForwardDefinition } from '@/visualizers/fi-spot-par-forward-curves/definition';
+import { SpotParForwardChart } from '@/visualizers/fi-spot-par-forward-curves/SpotParForwardChart';
+import { horizonImmunizationDefinition } from '@/visualizers/fi-horizon-yield-macaulay-immunization/definition';
+import { HorizonImmunizationChart } from '@/visualizers/fi-horizon-yield-macaulay-immunization/HorizonImmunizationChart';
+import { effectiveDurationKrdDefinition } from '@/visualizers/fi-effective-duration-krd-embedded-options/definition';
+import { EffectiveDurationKrdChart } from '@/visualizers/fi-effective-duration-krd-embedded-options/EffectiveDurationKrdChart';
+import { creditExpectedLossDefinition } from '@/visualizers/fi-credit-expected-loss-spread-impact/definition';
+import { CreditExpectedLossChart } from '@/visualizers/fi-credit-expected-loss-spread-impact/CreditExpectedLossChart';
+import { absWaterfallDefinition } from '@/visualizers/fi-abs-waterfall-credit-tranching/definition';
+import { AbsWaterfallChart } from '@/visualizers/fi-abs-waterfall-credit-tranching/AbsWaterfallChart';
+import { mbsPoolDscrDefinition } from '@/visualizers/fi-mbs-pool-wac-wam-cmbs-dscr/definition';
+import { MbsPoolDscrChart } from '@/visualizers/fi-mbs-pool-wac-wam-cmbs-dscr/MbsPoolDscrChart';
 
 export interface RegisteredVisualizer {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -191,8 +213,52 @@ export const VISUALIZER_REGISTRY: RegisteredVisualizer[] = [
     ChartComponent: MmStaticTradeoffChart,
   },
   {
+    definition: bondCashflowStructuresDefinition,
+    ChartComponent: BondCashflowStructuresChart,
+  },
+  {
+    definition: repoMarginDefinition,
+    ChartComponent: RepoMarginMechanicsChart,
+  },
+  {
     definition: bondConvexityDefinition,
     ChartComponent: BondConvexityChart,
+  },
+  {
+    definition: periodicityYtwDefinition,
+    ChartComponent: PeriodicityYtwChart,
+  },
+  {
+    definition: yieldSpreadsDefinition,
+    ChartComponent: YieldSpreadsChart,
+  },
+  {
+    definition: frnMoneyMarketDefinition,
+    ChartComponent: FrnMoneyMarketChart,
+  },
+  {
+    definition: spotParForwardDefinition,
+    ChartComponent: SpotParForwardChart,
+  },
+  {
+    definition: horizonImmunizationDefinition,
+    ChartComponent: HorizonImmunizationChart,
+  },
+  {
+    definition: effectiveDurationKrdDefinition,
+    ChartComponent: EffectiveDurationKrdChart,
+  },
+  {
+    definition: creditExpectedLossDefinition,
+    ChartComponent: CreditExpectedLossChart,
+  },
+  {
+    definition: absWaterfallDefinition,
+    ChartComponent: AbsWaterfallChart,
+  },
+  {
+    definition: mbsPoolDscrDefinition,
+    ChartComponent: MbsPoolDscrChart,
   },
   {
     definition: twoAssetCalDefinition,

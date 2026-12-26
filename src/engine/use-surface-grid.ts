@@ -13,6 +13,22 @@ import type {
   CournotOligopolyParams,
   CournotProfitGrid,
 } from '@/math/economics/cournot-oligopoly';
+import type {
+  EffDurGrid,
+  EffectiveDurationKrdParams,
+} from '@/math/fixed-income/effective-duration-krd';
+import type {
+  FrnMmGrid,
+  FrnMoneyMarketParams,
+} from '@/math/fixed-income/frn-money-market';
+import type {
+  ForwardSurfaceGrid,
+  SpotParForwardParams,
+} from '@/math/fixed-income/spot-par-forward-curves';
+import type {
+  YieldSpreadsGrid,
+  YieldSpreadsParams,
+} from '@/math/fixed-income/yield-spreads';
 import {
   computeDcfSensitivityGrid,
   type DcfParams,
@@ -250,6 +266,90 @@ export function useMmValueSurfaceGrid(
     fallback,
     (requestId) => ({
       kind: 'mm-value-surface-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useYieldSpreadsGrid(
+  params: YieldSpreadsParams,
+  fallback: YieldSpreadsGrid,
+  enabled: boolean,
+  gridSize = 28,
+): YieldSpreadsGrid {
+  const depsKey = `${params.mode}|${params.marketPrice}|${params.couponRate}|${params.maturityYears}|${params.frequency}|${params.spotBase1Y}|${params.spotSlope}|${params.swapRate}|${params.optionCostBps}|${params.benchShortTenor}|${params.benchLongTenor}|${params.benchShortYield}|${params.benchLongYield}|${gridSize}`;
+
+  return useWorkerGrid<YieldSpreadsGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'fi-yield-spreads-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useFrnMmGrid(
+  params: FrnMoneyMarketParams,
+  fallback: FrnMmGrid,
+  enabled: boolean,
+  gridSize = 28,
+): FrnMmGrid {
+  const depsKey = `${params.mode}|${params.mrr}|${params.quotedMargin}|${params.discountMargin}|${params.frnFrequency}|${params.frnMaturityYears}|${params.mmQuoteType}|${params.mmQuotedRate}|${params.daysToMaturity}|${params.yearBasis}|${gridSize}`;
+
+  return useWorkerGrid<FrnMmGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'fi-frn-mm-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useForwardSurfaceGrid(
+  params: SpotParForwardParams,
+  fallback: ForwardSurfaceGrid,
+  enabled: boolean,
+  gridSize = 26,
+): ForwardSurfaceGrid {
+  const depsKey = `${params.curveRegime}|${params.shortRateZ1}|${params.curveSlope}|${params.curveCurvature}|${params.forwardStart}|${params.forwardTenor}|${params.testBondCoupon}|${params.testBondMaturity}|${gridSize}`;
+
+  return useWorkerGrid<ForwardSurfaceGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'fi-forward-surface-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useEffDurGrid(
+  params: EffectiveDurationKrdParams,
+  fallback: EffDurGrid,
+  enabled: boolean,
+  gridSize = 28,
+): EffDurGrid {
+  const depsKey = `${params.mode}|${params.optionType}|${params.initialPrice}|${params.effDur}|${params.effCon}|${params.curveShiftBps}|${params.krdScenario}|${params.krdShortTiltBps}|${params.krdLongTiltBps}|${params.benchmarkSpreadCorr}|${params.spreadVolRatio}|${gridSize}`;
+
+  return useWorkerGrid<EffDurGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'fi-effdur-grid',
       requestId,
       params,
       gridSize,

@@ -1,0 +1,410 @@
+import type { VisualizerDefinition } from '@/engine/schema';
+import {
+  computeRepoMarginAnalytics,
+  DEFAULT_REPO_MARGIN_PARAMS,
+  type RepoMarginAnalytics,
+  type RepoMarginParams,
+} from '@/math/fixed-income/repo-margin-mechanics';
+
+export const repoMarginDefinition: VisualizerDefinition<
+  RepoMarginParams,
+  RepoMarginAnalytics
+> = {
+  id: 'fi-repo-margin-mechanics',
+  slug: 'repo-margin-mechanics',
+  schemaVersion: 1,
+  title: 'Repo margin, haircut, and reverse-repo P&L',
+  subtitle:
+    'Track initial margin, haircuts, mark-to-market variation margin calls or releases, and reverse-repo short-sale profit including negative special repo rates.',
+  curriculum: {
+    level: 'level-1',
+    curriculumYear: 2027,
+    volumeNumber: 6,
+    topicSlug: 'fixed-income',
+    topicTitle: 'Fixed Income',
+    learningModules: [
+      { number: 4, title: 'Fixed-Income Markets for Corporate Issuers' },
+    ],
+    losKeywords: [
+      'repurchase agreement initial margin',
+      'repo haircut formula',
+      'variation margin call release',
+      'reverse repo short sale profit',
+      'negative special repo rate',
+    ],
+    accessTier: 'free',
+  },
+  supportedViews: ['primary-2d', 'heatmap-2d'],
+  parameters: [
+    {
+      id: 'mode',
+      label: 'Transaction view',
+      symbolLatex: '\\text{mode}',
+      varKey: 'mode',
+      colorRole: 'neutral',
+      format: 'decimal',
+      precision: 0,
+      min: 0,
+      max: 1,
+      step: 1,
+      defaultValue: DEFAULT_REPO_MARGIN_PARAMS.mode,
+      options: [
+        { value: 0, label: 'Financing repo' },
+        { value: 1, label: 'Reverse-repo short' },
+      ],
+      group: 'Structure',
+    },
+    {
+      id: 'securityPrice0',
+      label: 'Initial security value ($M)',
+      symbolLatex: 'P_0',
+      varKey: 'p0',
+      colorRole: 'neutral',
+      unit: '$M',
+      format: 'currency',
+      precision: 0,
+      min: 10,
+      max: 500,
+      step: 10,
+      defaultValue: DEFAULT_REPO_MARGIN_PARAMS.securityPrice0,
+      group: 'Structure',
+    },
+    {
+      id: 'initialMargin',
+      label: 'Initial margin (IM)',
+      symbolLatex: '\\text{IM}',
+      varKey: 'im',
+      colorRole: 'accent',
+      unit: '%',
+      format: 'percent',
+      precision: 1,
+      min: 1.0,
+      max: 1.2,
+      step: 0.005,
+      defaultValue: DEFAULT_REPO_MARGIN_PARAMS.initialMargin,
+      group: 'Margin terms',
+    },
+    {
+      id: 'collateralPriceRatio',
+      label: 'Collateral price (% of par)',
+      symbolLatex: 'P_t',
+      varKey: 'pt',
+      colorRole: 'series-b',
+      unit: '%',
+      format: 'percent',
+      precision: 1,
+      min: 0.85,
+      max: 1.15,
+      step: 0.005,
+      defaultValue: DEFAULT_REPO_MARGIN_PARAMS.collateralPriceRatio,
+      group: 'Margin terms',
+    },
+    {
+      id: 'repoRate',
+      label: 'Repo rate (annual)',
+      symbolLatex: 'r_{\\text{repo}}',
+      varKey: 'r',
+      colorRole: 'series-a',
+      unit: '%',
+      format: 'percent',
+      precision: 2,
+      min: -0.02,
+      max: 0.08,
+      step: 0.0005,
+      defaultValue: DEFAULT_REPO_MARGIN_PARAMS.repoRate,
+      group: 'Rate and tenor',
+    },
+    {
+      id: 'repoTermDays',
+      label: 'Repo term (T days)',
+      symbolLatex: 'T',
+      varKey: 'term',
+      colorRole: 'neutral',
+      unit: 'days',
+      format: 'decimal',
+      precision: 0,
+      min: 1,
+      max: 180,
+      step: 1,
+      defaultValue: DEFAULT_REPO_MARGIN_PARAMS.repoTermDays,
+      group: 'Rate and tenor',
+    },
+    {
+      id: 'elapsedDays',
+      label: 'Elapsed days (t)',
+      symbolLatex: 't',
+      varKey: 'days',
+      colorRole: 'neutral',
+      unit: 'days',
+      format: 'decimal',
+      precision: 0,
+      min: 1,
+      max: 180,
+      step: 1,
+      defaultValue: DEFAULT_REPO_MARGIN_PARAMS.elapsedDays,
+      dynamicBounds: (current) => ({
+        min: 1,
+        max: Math.max(1, Math.round(current.repoTermDays)),
+        reason: 'Mark-to-market day t cannot exceed repo term T.',
+      }),
+      group: 'Rate and tenor',
+    },
+    {
+      id: 'dayCountBasis',
+      label: 'Day-count basis',
+      symbolLatex: '\\text{Year}',
+      varKey: 'basis',
+      colorRole: 'neutral',
+      format: 'decimal',
+      precision: 0,
+      min: 360,
+      max: 365,
+      step: 5,
+      defaultValue: DEFAULT_REPO_MARGIN_PARAMS.dayCountBasis,
+      options: [
+        { value: 360, label: 'ACT/360' },
+        { value: 365, label: 'ACT/365' },
+      ],
+      group: 'Rate and tenor',
+    },
+  ],
+  formulas: [
+    {
+      id: 'variation-margin',
+      title: 'Variation margin and initial margin haircut',
+      symbolicLatex:
+        '\\htmlData{var=vm}{\\text{VM}} = (\\htmlData{var=im}{\\text{IM}} \\times \\htmlData{var=p0}{\\text{Purchase Price}_t}) - \\htmlData{var=pt}{\\text{Security Price}_t}',
+      substitutedLatex: (_params, c) =>
+        `\\text{VM} = (${(c.initialMargin * 100).toFixed(1)}\\% \\times \\$${c.purchasePriceTM.toFixed(4)}\\text{M}) - \\$${c.securityPriceTM.toFixed(2)}\\text{M} = ${c.variationMarginM < 0 ? '-' : ''}\\$${Math.abs(c.variationMarginM).toFixed(3)}\\text{M}`,
+      linkedVars: [
+        {
+          varKey: 'vm',
+          label: 'VM',
+          meaning: 'Positive calls collateral; negative releases',
+          colorRole: 'series-b',
+        },
+        {
+          varKey: 'im',
+          label: 'IM',
+          meaning: 'Initial margin buffer',
+          colorRole: 'accent',
+        },
+        {
+          varKey: 'p0',
+          label: 'Purchase Price_t',
+          meaning: 'Accrued repo loan balance',
+          colorRole: 'neutral',
+        },
+        {
+          varKey: 'pt',
+          label: 'Security Price_t',
+          meaning: 'Mark-to-market collateral value',
+          colorRole: 'series-a',
+        },
+      ],
+    },
+    {
+      id: 'haircut-and-short',
+      title: 'Haircut and reverse-repo short-sale profit',
+      symbolicLatex:
+        '\\begin{aligned} \\htmlData{var=im}{\\text{Haircut}} &= 1 - \\frac{1}{\\htmlData{var=im}{\\text{IM}}} \\\\[4pt] \\text{Profit}_{\\text{short}} &= \\text{Repurchase Price}_T - \\htmlData{var=pt}{\\text{Security Price}_T} \\end{aligned}',
+      substitutedLatex: (_params, c) =>
+        `\\begin{aligned} \\text{Haircut} &= 1 - \\frac{1}{${c.initialMargin.toFixed(3)}} = ${(c.haircut * 100).toFixed(4)}\\% \\\\[4pt] \\text{Profit}_{\\text{short}} &= \\$${c.repurchasePriceTM.toFixed(4)}\\text{M} - \\$${c.securityPriceTM.toFixed(2)}\\text{M} = ${c.reverseRepoProfitM < 0 ? '-' : ''}\\$${Math.abs(c.reverseRepoProfitM).toFixed(3)}\\text{M} \\end{aligned}`,
+      linkedVars: [],
+    },
+  ],
+  kpis: [
+    {
+      id: 'purchase-price-0',
+      label: 'Purchase price ($M)',
+      format: 'currency',
+      precision: 2,
+      getValue: (c) => c.purchasePrice0M,
+      getDeltaLabel: (c) => ({
+        text: `Repurchase: $${c.repurchasePriceTM.toFixed(2)}M`,
+        tone: 'neutral',
+      }),
+    },
+    {
+      id: 'haircut',
+      label: 'Repo haircut',
+      format: 'percent',
+      precision: 2,
+      getValue: (c) => c.haircut,
+      getDeltaLabel: (c) => ({
+        text: `Self-funded: $${c.selfFundedGapM.toFixed(2)}M`,
+        tone: 'neutral',
+      }),
+    },
+    {
+      id: 'variation-margin',
+      label: 'Variation margin ($M)',
+      format: 'currency',
+      precision: 2,
+      getValue: (c) => c.variationMarginM,
+      getDeltaLabel: (c) => {
+        if (c.marginStatus === 'call') {
+          return {
+            text: `Call ~$${c.collateralActionFaceValueM.toFixed(2)}M face`,
+            tone: 'negative',
+          };
+        }
+        if (c.marginStatus === 'release') {
+          return {
+            text: `Release ~$${c.collateralActionFaceValueM.toFixed(2)}M face`,
+            tone: 'positive',
+          };
+        }
+        return { text: 'At margin target', tone: 'neutral' };
+      },
+    },
+    {
+      id: 'reverse-repo-profit',
+      label: 'Short-sale profit ($M)',
+      format: 'currency',
+      precision: 2,
+      getValue: (c) => c.reverseRepoProfitM,
+      getDeltaLabel: (c) => ({
+        text: `Breakeven ${(c.breakevenShortPriceRatio * 100).toFixed(2)}% par`,
+        tone:
+          c.reverseRepoProfit > 0
+            ? 'positive'
+            : c.reverseRepoProfit < 0
+              ? 'negative'
+              : 'neutral',
+      }),
+    },
+  ],
+  presets: [
+    {
+      id: 'ust-repo-release',
+      label: 'US Treasury repo release',
+      tag: '102% IM / t=5',
+      params: {
+        mode: 0,
+        securityPrice0: 100,
+        initialMargin: 1.02,
+        repoRate: 0.0025,
+        repoTermDays: 30,
+        elapsedDays: 5,
+        dayCountBasis: 360,
+        collateralPriceRatio: 1.03,
+      },
+      intuitionNote:
+        'A rally to 103% of par puts the Treasury well above the required 102% margin on accrued cash, unlocking about $2.91M face value for release.',
+    },
+    {
+      id: 'ust-margin-call',
+      label: 'Collateral selloff call',
+      tag: '96% par',
+      params: {
+        mode: 0,
+        securityPrice0: 100,
+        initialMargin: 1.02,
+        repoRate: 0.0025,
+        repoTermDays: 30,
+        elapsedDays: 15,
+        dayCountBasis: 360,
+        collateralPriceRatio: 0.96,
+      },
+      intuitionNote:
+        'When bond prices slide below the required margin threshold, Variation Margin flips positive and the cash borrower must pledge additional collateral.',
+    },
+    {
+      id: 'reverse-repo-short',
+      label: 'Reverse-repo short sale',
+      tag: '99% buyback',
+      params: {
+        mode: 1,
+        securityPrice0: 100,
+        initialMargin: 1.0,
+        repoRate: 0.0025,
+        repoTermDays: 30,
+        elapsedDays: 30,
+        dayCountBasis: 360,
+        collateralPriceRatio: 0.99,
+      },
+      intuitionNote:
+        'A short seller earns the 1% bond price drop plus $20.8k of positive repo interest earned on the cash lent to source the bond.',
+    },
+    {
+      id: 'special-negative-repo',
+      label: 'Negative special rate',
+      tag: '-1.20% rate',
+      params: {
+        mode: 1,
+        securityPrice0: 100,
+        initialMargin: 1.0,
+        repoRate: -0.012,
+        repoTermDays: 30,
+        elapsedDays: 30,
+        dayCountBasis: 360,
+        collateralPriceRatio: 1.0,
+      },
+      intuitionNote:
+        'When a bond trades special at a negative repo rate, the cash lender pays financing interest, lowering the breakeven buyback price below par.',
+    },
+  ],
+  storySteps: [
+    {
+      id: 'step-haircut',
+      stepIndex: 1,
+      title: 'Initial margin and haircut size the cash loan',
+      body: 'Pledging $100M of Treasuries at 102% initial margin yields $98.04M of cash, leaving a 1.96% haircut funded by the borrower. Higher margin requirements protect the cash lender against sudden collateral drops.',
+      params: {
+        mode: 0,
+        securityPrice0: 100,
+        initialMargin: 1.02,
+        repoRate: 0.0025,
+        repoTermDays: 30,
+        elapsedDays: 1,
+        collateralPriceRatio: 1.0,
+      },
+      highlightVarKey: 'im',
+    },
+    {
+      id: 'step-release',
+      stepIndex: 2,
+      title: 'Rising collateral unlocks excess face value',
+      body: 'On day 5, accrued repo interest nudges required collateral just above $100M. Because the Treasury rallies to 103% of par, Variation Margin falls to -$3.00M, allowing roughly $2.91M face value to be released.',
+      params: {
+        mode: 0,
+        initialMargin: 1.02,
+        repoRate: 0.0025,
+        elapsedDays: 5,
+        collateralPriceRatio: 1.03,
+      },
+      highlightVarKey: 'vm',
+    },
+    {
+      id: 'step-call',
+      stepIndex: 3,
+      title: 'Falling collateral triggers a margin call',
+      body: 'Sliding across the zero-crossing line reverses the sign of Variation Margin. At 96% of par, the collateral sits more than $4M short of target, requiring extra securities equal to the dollar shortfall divided by the current market price.',
+      params: {
+        mode: 0,
+        initialMargin: 1.02,
+        repoRate: 0.0025,
+        elapsedDays: 15,
+        collateralPriceRatio: 0.96,
+      },
+      highlightVarKey: 'pt',
+    },
+    {
+      id: 'step-reverse',
+      stepIndex: 4,
+      title: 'Reverse repos power bond shorts and special rates',
+      body: 'Switching to reverse-repo view tracks P&L from borrowing the bond via cash lending and buying it back at maturity. Positive repo rates raise the breakeven buyback price slightly above par, while negative special rates pull it down.',
+      params: {
+        mode: 1,
+        initialMargin: 1.0,
+        repoRate: -0.012,
+        repoTermDays: 30,
+        elapsedDays: 30,
+        collateralPriceRatio: 0.99,
+      },
+      highlightVarKey: 'r',
+    },
+  ],
+  compute: (params) => computeRepoMarginAnalytics(params),
+};
