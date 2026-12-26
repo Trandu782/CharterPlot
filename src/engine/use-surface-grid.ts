@@ -2,6 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  MmTradeoffParams,
+  MmValueSurfaceGrid,
+} from '@/math/corporate-finance/mm-static-tradeoff';
+import type {
+  RealOptionsNpvGrid,
+  RealOptionsParams,
+} from '@/math/corporate-finance/real-options-decision-tree';
+import type {
   CournotOligopolyParams,
   CournotProfitGrid,
 } from '@/math/economics/cournot-oligopoly';
@@ -200,6 +208,48 @@ export function useCournotProfitGrid(
     fallback,
     (requestId) => ({
       kind: 'cournot-profit-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useRealOptionsNpvGrid(
+  params: RealOptionsParams,
+  fallback: RealOptionsNpvGrid,
+  enabled: boolean,
+  gridSize = 30,
+): RealOptionsNpvGrid {
+  const depsKey = `${params.treePreset}|${params.initialOutlay}|${params.discountRate}|${params.probSuccess}|${params.stage1SuccessCashFlow}|${params.probAltGivenFail}|${params.probSaleGivenFail}|${params.stage2AltCashFlow}|${params.stage2SaleCashFlow}|${params.optionCost}|${gridSize}`;
+
+  return useWorkerGrid<RealOptionsNpvGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'real-options-npv-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useMmValueSurfaceGrid(
+  params: MmTradeoffParams,
+  fallback: MmValueSurfaceGrid,
+  enabled: boolean,
+  gridSize = 28,
+): MmValueSurfaceGrid {
+  const depsKey = `${params.viewRegime}|${params.preTaxCashFlow}|${params.unleveredCost}|${params.debtCost}|${params.taxRate}|${params.debtIssued}|${params.distressScale}|${params.distressConvexity}|${gridSize}`;
+
+  return useWorkerGrid<MmValueSurfaceGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'mm-value-surface-grid',
       requestId,
       params,
       gridSize,

@@ -12,7 +12,7 @@ describe('curriculum registry and taxonomy-2027 integrity', () => {
 
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(slugs).size).toBe(slugs.length);
-    expect(VISUALIZER_REGISTRY.length).toBeGreaterThanOrEqual(24);
+    expect(VISUALIZER_REGISTRY.length).toBeGreaterThanOrEqual(32);
   });
 
   it('keeps Volume 1 (quantitative-methods) registry and taxonomy strictly in sync with all 13 live modules', () => {
@@ -51,6 +51,30 @@ describe('curriculum registry and taxonomy-2027 integrity', () => {
     const taxonomySlugs = new Set<string>();
 
     for (const mod of econTopic!.modules) {
+      expect(mod.status).toBe('live');
+      expect(mod.visualizerSlug).toBeDefined();
+      expect(registrySlugs.has(mod.visualizerSlug!)).toBe(true);
+      taxonomySlugs.add(mod.visualizerSlug!);
+    }
+
+    expect(taxonomySlugs.size).toBe(8);
+    for (const slug of registrySlugs) {
+      expect(taxonomySlugs.has(slug)).toBe(true);
+    }
+  });
+
+  it('keeps Volume 3 (corporate-finance) registry and taxonomy strictly in sync with all 8 live modules', () => {
+    const corpFinRegistry = getVisualizersForTopic('level-1', 'corporate-finance');
+    const corpFinTopic = LEVEL_1_TOPICS_2027.find((t) => t.slug === 'corporate-finance');
+
+    expect(corpFinTopic).toBeDefined();
+    expect(corpFinRegistry).toHaveLength(8);
+    expect(corpFinTopic!.modules).toHaveLength(8);
+
+    const registrySlugs = new Set(corpFinRegistry.map((e) => e.definition.slug));
+    const taxonomySlugs = new Set<string>();
+
+    for (const mod of corpFinTopic!.modules) {
       expect(mod.status).toBe('live');
       expect(mod.visualizerSlug).toBeDefined();
       expect(registrySlugs.has(mod.visualizerSlug!)).toBe(true);

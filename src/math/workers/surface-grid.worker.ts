@@ -1,4 +1,14 @@
 import {
+  computeMmValueSurfaceGrid,
+  type MmTradeoffParams,
+  type MmValueSurfaceGrid,
+} from '../corporate-finance/mm-static-tradeoff';
+import {
+  computeRealOptionsNpvGrid,
+  type RealOptionsNpvGrid,
+  type RealOptionsParams,
+} from '../corporate-finance/real-options-decision-tree';
+import {
   computeCournotProfitGrid,
   type CournotOligopolyParams,
   type CournotProfitGrid,
@@ -55,6 +65,18 @@ export type SurfaceWorkerRequest =
       requestId: number;
       params: CournotOligopolyParams;
       gridSize?: number;
+    }
+  | {
+      kind: 'real-options-npv-grid';
+      requestId: number;
+      params: RealOptionsParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'mm-value-surface-grid';
+      requestId: number;
+      params: MmTradeoffParams;
+      gridSize?: number;
     };
 
 export type SurfaceWorkerResponse =
@@ -62,7 +84,9 @@ export type SurfaceWorkerResponse =
   | { kind: 'option-surface-grid'; requestId: number; grid: SensitivityGrid }
   | { kind: 'hypothesis-power-grid'; requestId: number; grid: PowerSensitivityGrid }
   | { kind: 'regression-sse-grid'; requestId: number; grid: SseGrid2D }
-  | { kind: 'cournot-profit-grid'; requestId: number; grid: CournotProfitGrid };
+  | { kind: 'cournot-profit-grid'; requestId: number; grid: CournotProfitGrid }
+  | { kind: 'real-options-npv-grid'; requestId: number; grid: RealOptionsNpvGrid }
+  | { kind: 'mm-value-surface-grid'; requestId: number; grid: MmValueSurfaceGrid };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -106,6 +130,24 @@ ctx.onmessage = (event: MessageEvent<SurfaceWorkerRequest>) => {
       const grid = computeCournotProfitGrid(msg.params, msg.gridSize ?? 35);
       ctx.postMessage({
         kind: 'cournot-profit-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'real-options-npv-grid': {
+      const grid = computeRealOptionsNpvGrid(msg.params, msg.gridSize ?? 30);
+      ctx.postMessage({
+        kind: 'real-options-npv-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'mm-value-surface-grid': {
+      const grid = computeMmValueSurfaceGrid(msg.params, msg.gridSize ?? 28);
+      ctx.postMessage({
+        kind: 'mm-value-surface-grid',
         requestId: msg.requestId,
         grid,
       } satisfies SurfaceWorkerResponse);

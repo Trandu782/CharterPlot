@@ -49,6 +49,22 @@ import { fxCrossRateDefinition } from '@/visualizers/ec-fx-cross-rate-triangular
 import { FxCrossRateChart } from '@/visualizers/ec-fx-cross-rate-triangular-arb/FxCrossRateChart';
 import { coveredInterestParityDefinition } from '@/visualizers/ec-covered-interest-parity-forwards/definition';
 import { CoveredInterestParityChart } from '@/visualizers/ec-covered-interest-parity-forwards/CoveredInterestParityChart';
+import { debtEquityPayoffDefinition } from '@/visualizers/cf-debt-equity-payoff-leverage/definition';
+import { DebtEquityPayoffChart } from '@/visualizers/cf-debt-equity-payoff-leverage/DebtEquityPayoffChart';
+import { cashConversionTradeCreditDefinition } from '@/visualizers/cf-cash-conversion-trade-credit/definition';
+import { CashConversionTradeCreditChart } from '@/visualizers/cf-cash-conversion-trade-credit/CashConversionTradeCreditChart';
+import { liquidityWorkingCapitalDefinition } from '@/visualizers/cf-liquidity-ratios-working-capital/definition';
+import { LiquidityWorkingCapitalChart } from '@/visualizers/cf-liquidity-ratios-working-capital/LiquidityWorkingCapitalChart';
+import { npvIrrCapitalAllocationDefinition } from '@/visualizers/cf-npv-irr-capital-allocation/definition';
+import { NpvIrrCapitalAllocationChart } from '@/visualizers/cf-npv-irr-capital-allocation/NpvIrrCapitalAllocationChart';
+import { roicMarginTurnoverDefinition } from '@/visualizers/cf-roic-margin-turnover-tree/definition';
+import { RoicMarginTurnoverChart } from '@/visualizers/cf-roic-margin-turnover-tree/RoicMarginTurnoverChart';
+import { realOptionsDecisionTreeDefinition } from '@/visualizers/cf-real-options-decision-tree/definition';
+import { RealOptionsDecisionTreeChart } from '@/visualizers/cf-real-options-decision-tree/RealOptionsDecisionTreeChart';
+import { waccLeverageDefinition } from '@/visualizers/cf-wacc-operating-financial-leverage/definition';
+import { WaccLeverageChart } from '@/visualizers/cf-wacc-operating-financial-leverage/WaccLeverageChart';
+import { mmStaticTradeoffDefinition } from '@/visualizers/cf-mm-static-tradeoff-structure/definition';
+import { MmStaticTradeoffChart } from '@/visualizers/cf-mm-static-tradeoff-structure/MmStaticTradeoffChart';
 
 export interface RegisteredVisualizer {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -141,6 +157,38 @@ export const VISUALIZER_REGISTRY: RegisteredVisualizer[] = [
   {
     definition: coveredInterestParityDefinition,
     ChartComponent: CoveredInterestParityChart,
+  },
+  {
+    definition: debtEquityPayoffDefinition,
+    ChartComponent: DebtEquityPayoffChart,
+  },
+  {
+    definition: cashConversionTradeCreditDefinition,
+    ChartComponent: CashConversionTradeCreditChart,
+  },
+  {
+    definition: liquidityWorkingCapitalDefinition,
+    ChartComponent: LiquidityWorkingCapitalChart,
+  },
+  {
+    definition: npvIrrCapitalAllocationDefinition,
+    ChartComponent: NpvIrrCapitalAllocationChart,
+  },
+  {
+    definition: roicMarginTurnoverDefinition,
+    ChartComponent: RoicMarginTurnoverChart,
+  },
+  {
+    definition: realOptionsDecisionTreeDefinition,
+    ChartComponent: RealOptionsDecisionTreeChart,
+  },
+  {
+    definition: waccLeverageDefinition,
+    ChartComponent: WaccLeverageChart,
+  },
+  {
+    definition: mmStaticTradeoffDefinition,
+    ChartComponent: MmStaticTradeoffChart,
   },
   {
     definition: bondConvexityDefinition,
