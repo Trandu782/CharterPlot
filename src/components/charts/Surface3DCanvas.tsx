@@ -3,14 +3,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RotateCcw } from 'lucide-react';
-import type { DcfSensitivityGrid } from '@/math/equities/dcf-growth';
+import type { SensitivityGrid2D } from './Heatmap2D';
 
-interface Surface3DCanvasProps {
-  grid: DcfSensitivityGrid;
+export interface Surface3DCanvasProps {
+  grid: SensitivityGrid2D;
+  caption?: string;
   height?: number;
 }
 
-export default function Surface3DCanvas({ grid, height = 380 }: Surface3DCanvasProps) {
+export default function Surface3DCanvas({
+  grid,
+  caption = 'Drag to orbit · Scroll to zoom',
+  height = 380,
+}: Surface3DCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
   const resetViewRef = useRef<() => void>(() => {});
@@ -88,14 +93,14 @@ export default function Surface3DCanvas({ grid, height = 380 }: Surface3DCanvasP
     scene.add(gridHelper);
 
     // Build surface geometry from grid
-    const cols = grid.reValues.length;
-    const rows = grid.glValues.length;
+    const cols = grid.xValues.length;
+    const rows = grid.yValues.length;
     const positions: number[] = [];
     const colors: number[] = [];
     const indices: number[] = [];
 
     const valMin = grid.minVal;
-    const valSpan = Math.max(1, grid.clampedMaxVal - valMin);
+    const valSpan = Math.max(1e-9, grid.clampedMaxVal - valMin);
     const lowColor = new THREE.Color(isDark ? '#2e4e63' : '#d6e0e6');
     const midColor = new THREE.Color(isDark ? '#5ba4c9' : '#1d4e68');
     const highColor = new THREE.Color(isDark ? '#e09132' : '#b45309');
@@ -259,7 +264,7 @@ export default function Surface3DCanvas({ grid, height = 380 }: Surface3DCanvasP
         style={{ height }}
       />
       <div className="mt-2 flex items-center justify-between text-[12px] text-[var(--text-muted)]">
-        <span>Drag to orbit · Scroll to zoom · Height shows intrinsic value IV₀(rₑ, gₗ)</span>
+        <span>{caption}</span>
         <button
           type="button"
           onClick={() => resetViewRef.current()}

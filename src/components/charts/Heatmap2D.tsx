@@ -1,14 +1,32 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { DcfSensitivityGrid } from '@/math/equities/dcf-growth';
 
-interface Heatmap2DProps {
-  grid: DcfSensitivityGrid;
-  currentRe: number;
-  currentGl: number;
-  marketPrice: number;
-  onSelectPoint?: (re: number, gl: number) => void;
+export interface SensitivityGrid2D {
+  xValues: number[];
+  yValues: number[];
+  values: Array<Array<number | null>>; // indexed as values[yIdx][xIdx]
+  minVal: number;
+  clampedMaxVal: number;
+}
+
+export interface Heatmap2DProps {
+  grid: SensitivityGrid2D;
+  xLabel: string;
+  yLabel: string;
+  formatX: (x: number) => string;
+  formatY: (y: number) => string;
+  formatValue: (v: number) => string;
+  formatLegendValue?: (v: number) => string;
+  xShortLabel?: string;
+  yShortLabel?: string;
+  valuePrefix?: string;
+  currentX?: number;
+  currentY?: number;
+  undefinedLabel?: string;
+  footnote?: string;
+  ariaLabel?: string;
+  onSelectPoint?: (x: number, y: number) => void;
   height?: number;
 }
 
@@ -40,9 +58,20 @@ function sampleEditorialColor(tRaw: number, isDark: boolean): string {
 
 export function Heatmap2D({
   grid,
-  currentRe,
-  currentGl,
-  marketPrice,
+  xLabel,
+  yLabel,
+  formatX,
+  formatY,
+  formatValue,
+  formatLegendValue,
+  xShortLabel,
+  yShortLabel,
+  valuePrefix = '',
+  currentX,
+  currentY,
+  undefinedLabel = 'Undefined',
+  footnote,
+  ariaLabel,
   onSelectPoint,
   height = 380,
 }: Heatmap2DProps) {
@@ -50,10 +79,10 @@ export function Heatmap2D({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 640, height });
   const [hoverCell, setHoverCell] = useState<{
-    rIdx: number;
-    gIdx: number;
-    re: number;
-    gl: number;
+    xIdx: number;
+    yIdx: number;
+    x: number;
+    y: number;
     value: number | null;
   } | null>(null);
 
@@ -88,25 +117,28 @@ export function Heatmap2D({
 
     ctx.scale(dpr, dpr);
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const cols = grid.reValues.length;
-    const rows = grid.glValues.length;
-    const cellW = plotW / cols;
-    const cellH = plotH / rows;
-    const span = Math.max(1, grid.clampedMaxVal - grid.minVal);
+    const cols = grid.xValues.length;
+    const rows = grid.yValues.length;
 
     ctx.fillStyle = isDark ? '#1c1a18' : '#fdfbf7';
     ctx.fillRect(0, 0, plotW, plotH);
 
-    for (let g = 0; g < rows; g++) {
-      // Higher g_l at top
-      const y = (rows - 1 - g) * cellH;
-      for (let r = 0; r < cols; r++) {
-        const x = r * cellW;
-        const val = grid.values[g]?.[r] ?? null;
+    if (cols === 0 || rows === 0) return;
+
+    const cellW = plotW / cols;
+    const cellH = plotH / rows;
+    const span = Math.max(1e-9, grid.clampedMaxVal - grid.minVal);
+
+    for (let yIdx = 0; yIdx < rows; yIdx++) {
+      // Higher y value at top
+      const y = (rows - 1 - yIdx) * cellH;
+      for (let xIdx = 0; xIdx < cols; xIdx++) {
+        const x = xIdx * cellW;
+        const val = grid.values[yIdx]?.[xIdx] ?? null;
         if (val === null) {
           ctx.fillStyle = isDark ? 'rgba(239,233,222,0.04)' : 'rgba(31,27,22,0.05)';
           ctx.fillRect(x, y, cellW + 0.5, cellH + 0.5);
-          // Subtle diagonal hatch line for undefined domain (g_l >= r_e)
+          // Subtle diagonal hatch line for undefined domain
           ctx.strokeStyle = isDark ? 'rgba(239,233,222,0.09)' : 'rgba(31,27,22,0.12)';
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -122,51 +154,68 @@ export function Heatmap2D({
     }
   }, [grid, plotW, plotH]);
 
-  const reMin = grid.reValues[0] ?? 0.04;
-  const reMax = grid.reValues[grid.reValues.length - 1] ?? 0.16;
-  const glMin = grid.glValues[0] ?? 0;
-  const glMax = grid.glValues[grid.glValues.length - 1] ?? 0.1;
+  const xMin = grid.xValues[0] ?? 0;
+  const xMax = grid.xValues[grid.xValues.length - 1] ?? 1;
+  const yMin = grid.yValues[0] ?? 0;
+  const yMax = grid.yValues[grid.yValues.length - 1] ?? 1;
+
+  const hasCurrentMarker =
+    typeof currentX === 'number' &&
+    Number.isFinite(currentX) &&
+    typeof currentY === 'number' &&
+    Number.isFinite(currentY);
 
   const markerX =
-    reMax > reMin ? ((currentRe - reMin) / (reMax - reMin)) * plotW : plotW / 2;
+    hasCurrentMarker && xMax > xMin
+      ? ((currentX - xMin) / (xMax - xMin)) * plotW
+      : hasCurrentMarker
+        ? plotW / 2
+        : -1;
   const markerY =
-    glMax > glMin ? plotH - ((currentGl - glMin) / (glMax - glMin)) * plotH : plotH / 2;
+    hasCurrentMarker && yMax > yMin
+      ? plotH - ((currentY - yMin) / (yMax - yMin)) * plotH
+      : hasCurrentMarker
+        ? plotH / 2
+        : -1;
 
-  const reTicks = useMemo(() => {
+  const xTicks = useMemo(() => {
     const count = 5;
-    return Array.from({ length: count }, (_, i) => reMin + ((reMax - reMin) * i) / (count - 1));
-  }, [reMin, reMax]);
+    return Array.from({ length: count }, (_, i) => xMin + ((xMax - xMin) * i) / (count - 1));
+  }, [xMin, xMax]);
 
-  const glTicks = useMemo(() => {
+  const yTicks = useMemo(() => {
     const count = 5;
-    return Array.from({ length: count }, (_, i) => glMin + ((glMax - glMin) * i) / (count - 1));
-  }, [glMin, glMax]);
+    return Array.from({ length: count }, (_, i) => yMin + ((yMax - yMin) * i) / (count - 1));
+  }, [yMin, yMax]);
 
   const handlePointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const cols = grid.xValues.length;
+    const rows = grid.yValues.length;
+    if (cols === 0 || rows === 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const cols = grid.reValues.length;
-    const rows = grid.glValues.length;
-    const rIdx = Math.min(cols - 1, Math.max(0, Math.floor((x / plotW) * cols)));
-    const gFromTop = Math.min(rows - 1, Math.max(0, Math.floor((y / plotH) * rows)));
-    const gIdx = rows - 1 - gFromTop;
+    const xPos = e.clientX - rect.left;
+    const yPos = e.clientY - rect.top;
+    const xIdx = Math.min(cols - 1, Math.max(0, Math.floor((xPos / plotW) * cols)));
+    const yFromTop = Math.min(rows - 1, Math.max(0, Math.floor((yPos / plotH) * rows)));
+    const yIdx = rows - 1 - yFromTop;
+    const xVal = grid.xValues[xIdx];
+    const yVal = grid.yValues[yIdx];
+    if (xVal === undefined || yVal === undefined) return;
     setHoverCell({
-      rIdx,
-      gIdx,
-      re: grid.reValues[rIdx] ?? currentRe,
-      gl: grid.glValues[gIdx] ?? currentGl,
-      value: grid.values[gIdx]?.[rIdx] ?? null,
+      xIdx,
+      yIdx,
+      x: xVal,
+      y: yVal,
+      value: grid.values[yIdx]?.[xIdx] ?? null,
     });
   };
 
   const handleClick = () => {
     if (!hoverCell || hoverCell.value === null || !onSelectPoint) return;
-    onSelectPoint(
-      Math.round(hoverCell.re * 400) / 400,
-      Math.round(hoverCell.gl * 400) / 400,
-    );
+    onSelectPoint(hoverCell.x, hoverCell.y);
   };
+
+  const legendFormat = formatLegendValue ?? formatValue;
 
   return (
     <div ref={containerRef} className="w-full select-none">
@@ -188,53 +237,68 @@ export function Heatmap2D({
             ref={canvasRef}
             data-export-chart="true"
             className="block h-full w-full"
-            aria-label="Sensitivity heatmap of intrinsic value across required return and long-term growth"
+            aria-label={ariaLabel ?? `Sensitivity heatmap across ${xLabel} and ${yLabel}`}
           />
 
-          {/* Current (r_e, g_l) crosshair marker */}
-          {markerX >= 0 && markerX <= plotW && markerY >= 0 && markerY <= plotH && (
-            <div
-              className="pointer-events-none absolute"
-              style={{
-                left: markerX,
-                top: markerY,
-                transform: 'translate(-50%, -50%)',
-              }}
-            >
-              <div className="h-3.5 w-3.5 rounded-full border-2 border-[var(--bg-surface)] bg-[var(--text-primary)]" />
-            </div>
-          )}
+          {/* Current (x, y) crosshair marker */}
+          {hasCurrentMarker &&
+            markerX >= 0 &&
+            markerX <= plotW &&
+            markerY >= 0 &&
+            markerY <= plotH && (
+              <div
+                className="pointer-events-none absolute"
+                style={{
+                  left: markerX,
+                  top: markerY,
+                  transform: 'translate(-50%, -50%)',
+                }}
+              >
+                <div className="h-3.5 w-3.5 rounded-full border-2 border-[var(--bg-surface)] bg-[var(--text-primary)]" />
+              </div>
+            )}
 
           {/* Hover tooltip */}
           {hoverCell && (
             <div
               className="pointer-events-none absolute z-10 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[12px] font-mono-num"
               style={{
-                left: Math.min(plotW - 154, Math.max(8, (hoverCell.rIdx / grid.reValues.length) * plotW + 10)),
-                top: Math.max(8, ((grid.glValues.length - 1 - hoverCell.gIdx) / grid.glValues.length) * plotH - 54),
+                left: Math.min(
+                  plotW - 154,
+                  Math.max(8, (hoverCell.xIdx / Math.max(1, grid.xValues.length)) * plotW + 10),
+                ),
+                top: Math.max(
+                  8,
+                  ((grid.yValues.length - 1 - hoverCell.yIdx) /
+                    Math.max(1, grid.yValues.length)) *
+                    plotH -
+                    54,
+                ),
                 boxShadow: 'var(--shadow-popover)',
               }}
             >
               <div className="text-[var(--text-primary)] font-medium">
                 {hoverCell.value === null
-                  ? 'Undefined (gₗ ≥ rₑ)'
-                  : `IV₀ $${hoverCell.value.toFixed(2)}`}
+                  ? undefinedLabel
+                  : `${valuePrefix}${formatValue(hoverCell.value)}`}
               </div>
               <div className="text-[11px] text-[var(--text-secondary)]">
-                rₑ {(hoverCell.re * 100).toFixed(2)}% · gₗ {(hoverCell.gl * 100).toFixed(2)}%
+                {xShortLabel ? `${xShortLabel} ` : ''}
+                {formatX(hoverCell.x)} · {yShortLabel ? `${yShortLabel} ` : ''}
+                {formatY(hoverCell.y)}
               </div>
             </div>
           )}
         </div>
 
-        {/* Y axis ticks (g_l) */}
+        {/* Y axis ticks */}
         <div
           className="pointer-events-none absolute flex flex-col justify-between text-right text-[11px] font-mono-num text-[var(--text-muted)]"
           style={{ left: 0, top: margin.top, width: margin.left - 8, height: plotH }}
         >
-          {[...glTicks].reverse().map((tick, i) => (
+          {[...yTicks].reverse().map((tick, i) => (
             <span key={i} className="leading-none">
-              {(tick * 100).toFixed(1)}%
+              {formatY(tick)}
             </span>
           ))}
         </div>
@@ -249,16 +313,16 @@ export function Heatmap2D({
             whiteSpace: 'nowrap',
           }}
         >
-          Long-term growth (gₗ)
+          {yLabel}
         </div>
 
-        {/* X axis ticks (r_e) */}
+        {/* X axis ticks */}
         <div
           className="pointer-events-none absolute flex justify-between text-[11px] font-mono-num text-[var(--text-muted)]"
           style={{ left: margin.left, top: margin.top + plotH + 8, width: plotW }}
         >
-          {reTicks.map((tick, i) => (
-            <span key={i}>{(tick * 100).toFixed(1)}%</span>
+          {xTicks.map((tick, i) => (
+            <span key={i}>{formatX(tick)}</span>
           ))}
         </div>
 
@@ -267,14 +331,14 @@ export function Heatmap2D({
           className="pointer-events-none absolute text-center text-[11px] text-[var(--text-secondary)]"
           style={{ left: margin.left, top: margin.top + plotH + 26, width: plotW }}
         >
-          Required return on equity (rₑ) · Click any valid cell to jump
+          {xLabel}
         </div>
       </div>
 
       {/* Quiet color scale legend */}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[12px] text-[var(--text-muted)]">
         <div className="flex items-center gap-2">
-          <span className="font-mono-num">${grid.minVal.toFixed(0)}</span>
+          <span className="font-mono-num">{legendFormat(grid.minVal)}</span>
           <div
             className="h-2 w-32 rounded-[2px] border border-[var(--border-hairline)]"
             style={{
@@ -282,11 +346,9 @@ export function Heatmap2D({
                 'linear-gradient(to right, #f0ece4 0%, #1d4e68 50%, #b45309 100%)',
             }}
           />
-          <span className="font-mono-num">${grid.clampedMaxVal.toFixed(0)}+</span>
+          <span className="font-mono-num">{legendFormat(grid.clampedMaxVal)}+</span>
         </div>
-        <span className="font-mono-num text-[11px]">
-          Hatched region: gₗ ≥ rₑ − 25 bps (divergent) · P₀ = ${marketPrice.toFixed(2)}
-        </span>
+        {footnote && <span className="font-mono-num text-[11px]">{footnote}</span>}
       </div>
     </div>
   );

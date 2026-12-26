@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { scaleBand, scaleLinear } from '@visx/scale';
 import { AxisBottom, AxisLeft } from '@visx/axis';
@@ -41,23 +41,54 @@ export function TwoStageDcfChart({
 }: VisualizerChartProps<DcfParams, DcfResult>) {
   const sensitivityGrid = useSurfaceGrid(params, 26);
 
+  const heatmapGrid = useMemo(
+    () => ({
+      xValues: sensitivityGrid.reValues,
+      yValues: sensitivityGrid.glValues,
+      values: sensitivityGrid.values,
+      minVal: sensitivityGrid.minVal,
+      clampedMaxVal: sensitivityGrid.clampedMaxVal,
+    }),
+    [sensitivityGrid],
+  );
+
   if (viewMode === 'heatmap-2d') {
     return (
       <Heatmap2D
-        grid={sensitivityGrid}
-        currentRe={params.requiredReturn}
-        currentGl={computed.effectiveLongTermGrowth}
-        marketPrice={params.marketPrice}
+        grid={heatmapGrid}
+        xLabel="Required return on equity (rₑ) · Click any valid cell to jump"
+        yLabel="Long-term growth (gₗ)"
+        formatX={(x) => `${(x * 100).toFixed(2)}%`}
+        formatY={(y) => `${(y * 100).toFixed(2)}%`}
+        formatValue={(v) => `$${v.toFixed(2)}`}
+        formatLegendValue={(v) => `$${v.toFixed(0)}`}
+        xShortLabel="rₑ"
+        yShortLabel="gₗ"
+        valuePrefix="IV₀ "
+        currentX={params.requiredReturn}
+        currentY={computed.effectiveLongTermGrowth}
+        undefinedLabel="Undefined (gₗ ≥ rₑ)"
+        footnote={`Hatched region: gₗ ≥ rₑ − 25 bps (divergent) · P₀ = $${params.marketPrice.toFixed(2)}`}
+        ariaLabel="Sensitivity heatmap of intrinsic value across required return and long-term growth"
         height={height}
         onSelectPoint={(re, gl) =>
-          onChangeParams({ requiredReturn: re, longTermGrowth: gl })
+          onChangeParams({
+            requiredReturn: Math.round(re * 400) / 400,
+            longTermGrowth: Math.round(gl * 400) / 400,
+          })
         }
       />
     );
   }
 
   if (viewMode === 'surface-3d') {
-    return <Surface3DCanvas grid={sensitivityGrid} height={height} />;
+    return (
+      <Surface3DCanvas
+        grid={heatmapGrid}
+        caption="Drag to orbit · Scroll to zoom · Height shows intrinsic value IV₀(rₑ, gₗ)"
+        height={height}
+      />
+    );
   }
 
   const bars = computed.cashFlows;

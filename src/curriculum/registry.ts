@@ -7,8 +7,33 @@ import { twoAssetCalDefinition } from '@/visualizers/pm-two-asset-cal/definition
 import { TwoAssetCalChart } from '@/visualizers/pm-two-asset-cal/TwoAssetCalChart';
 import { twoStageDcfDefinition } from '@/visualizers/eq-two-stage-dcf/definition';
 import { TwoStageDcfChart } from '@/visualizers/eq-two-stage-dcf/TwoStageDcfChart';
+import { returnCompoundingDefinition } from '@/visualizers/qm-return-compounding-erosion/definition';
+import { ReturnCompoundingChart } from '@/visualizers/qm-return-compounding-erosion/ReturnCompoundingChart';
+import { twrMwrDefinition } from '@/visualizers/qm-twr-vs-mwr/definition';
+import { TwrMwrChart } from '@/visualizers/qm-twr-vs-mwr/TwrMwrChart';
+import { indexWeightingDefinition } from '@/visualizers/qm-index-weighting/definition';
+import { IndexWeightingChart } from '@/visualizers/qm-index-weighting/IndexWeightingChart';
+import { tvmAmortizationPeDefinition } from '@/visualizers/qm-tvm-amortization-pe/definition';
+import { TvmAmortizationPeChart } from '@/visualizers/qm-tvm-amortization-pe/TvmAmortizationPeChart';
+import { cashflowAdditivityDefinition } from '@/visualizers/qm-cashflow-additivity-arb/definition';
+import { CashflowAdditivityChart } from '@/visualizers/qm-cashflow-additivity-arb/CashflowAdditivityChart';
+import { returnMomentsDefinition } from '@/visualizers/qm-return-moments-dispersion/definition';
+import { ReturnMomentsChart } from '@/visualizers/qm-return-moments-dispersion/ReturnMomentsChart';
+import { financeDistributionsDefinition } from '@/visualizers/qm-finance-distributions/definition';
+import { FinanceDistributionsChart } from '@/visualizers/qm-finance-distributions/FinanceDistributionsChart';
+import { conditionalBayesDefinition } from '@/visualizers/qm-conditional-bayes-tree/definition';
+import { ConditionalBayesChart } from '@/visualizers/qm-conditional-bayes-tree/ConditionalBayesChart';
+import { cltCiVarDefinition } from '@/visualizers/qm-clt-ci-var/definition';
+import { CltCiVarChart } from '@/visualizers/qm-clt-ci-var/CltCiVarChart';
+import { hypothesisTestingDefinition } from '@/visualizers/qm-hypothesis-testing-power/definition';
+import { HypothesisTestingChart } from '@/visualizers/qm-hypothesis-testing-power/HypothesisTestingChart';
+import { diversificationCapmDefinition } from '@/visualizers/qm-diversification-capm-sml/definition';
+import { DiversificationCapmChart } from '@/visualizers/qm-diversification-capm-sml/DiversificationCapmChart';
+import { simulationLabDefinition } from '@/visualizers/qm-simulation-lab/definition';
+import { SimulationLabChart } from '@/visualizers/qm-simulation-lab/SimulationLabChart';
+import { simpleLinearRegressionDefinition } from '@/visualizers/qm-simple-linear-regression/definition';
+import { SimpleLinearRegressionChart } from '@/visualizers/qm-simple-linear-regression/SimpleLinearRegressionChart';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface RegisteredVisualizer {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   definition: VisualizerDefinition<any, any>;
@@ -17,6 +42,58 @@ export interface RegisteredVisualizer {
 }
 
 export const VISUALIZER_REGISTRY: RegisteredVisualizer[] = [
+  {
+    definition: returnCompoundingDefinition,
+    ChartComponent: ReturnCompoundingChart,
+  },
+  {
+    definition: twrMwrDefinition,
+    ChartComponent: TwrMwrChart,
+  },
+  {
+    definition: indexWeightingDefinition,
+    ChartComponent: IndexWeightingChart,
+  },
+  {
+    definition: tvmAmortizationPeDefinition,
+    ChartComponent: TvmAmortizationPeChart,
+  },
+  {
+    definition: cashflowAdditivityDefinition,
+    ChartComponent: CashflowAdditivityChart,
+  },
+  {
+    definition: returnMomentsDefinition,
+    ChartComponent: ReturnMomentsChart,
+  },
+  {
+    definition: financeDistributionsDefinition,
+    ChartComponent: FinanceDistributionsChart,
+  },
+  {
+    definition: conditionalBayesDefinition,
+    ChartComponent: ConditionalBayesChart,
+  },
+  {
+    definition: cltCiVarDefinition,
+    ChartComponent: CltCiVarChart,
+  },
+  {
+    definition: hypothesisTestingDefinition,
+    ChartComponent: HypothesisTestingChart,
+  },
+  {
+    definition: diversificationCapmDefinition,
+    ChartComponent: DiversificationCapmChart,
+  },
+  {
+    definition: simulationLabDefinition,
+    ChartComponent: SimulationLabChart,
+  },
+  {
+    definition: simpleLinearRegressionDefinition,
+    ChartComponent: SimpleLinearRegressionChart,
+  },
   {
     definition: bondConvexityDefinition,
     ChartComponent: BondConvexityChart,

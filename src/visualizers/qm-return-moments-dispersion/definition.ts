@@ -1,0 +1,308 @@
+import type { VisualizerDefinition } from '@/engine/schema';
+import {
+  computeReturnMoments,
+  DEFAULT_RETURN_MOMENTS_PARAMS,
+  type ReturnMomentsParams,
+  type ReturnMomentsResult,
+} from '@/math/quant/return-moments';
+
+function fmtPct(v: number, digits = 2): string {
+  return Number.isFinite(v) ? `${(v * 100).toFixed(digits)}\\%` : '—';
+}
+
+export const returnMomentsDefinition: VisualizerDefinition<
+  ReturnMomentsParams,
+  ReturnMomentsResult
+> = {
+  id: 'qm-return-moments-dispersion',
+  slug: 'return-moments-downside-dispersion',
+  schemaVersion: 1,
+  title: 'Return moments, outliers, and downside dispersion',
+  subtitle:
+    'Inspect how skewness, fat tails, and extreme return shocks separate the mean from the median, shift Tukey outlier fences, and raise target downside deviation.',
+  curriculum: {
+    level: 'level-1',
+    curriculumYear: 2027,
+    volumeNumber: 1,
+    topicSlug: 'quantitative-methods',
+    topicTitle: 'Quantitative Methods',
+    learningModules: [
+      { number: 5, title: 'Statistical Characteristics of Asset Returns' },
+    ],
+    losKeywords: [
+      'arithmetic mean vs median',
+      'Tukey outlier fences',
+      'mean absolute deviation',
+      'sample variance and standard deviation',
+      'skewness and excess kurtosis',
+      'target downside deviation',
+      'coefficient of variation',
+    ],
+    accessTier: 'free',
+  },
+  supportedViews: ['primary-2d'],
+  parameters: [
+    {
+      id: 'datasetPreset',
+      label: 'Return sample',
+      symbolLatex: '\\{X_i\\}',
+      varKey: 'sample',
+      colorRole: 'neutral',
+      format: 'decimal',
+      precision: 0,
+      min: 0,
+      max: 2,
+      step: 1,
+      defaultValue: DEFAULT_RETURN_MOMENTS_PARAMS.datasetPreset,
+      options: [
+        { value: 0, label: '12M Case' },
+        { value: 1, label: '10M Practice' },
+        { value: 2, label: 'Fat-Tailed' },
+      ],
+      group: 'Sample & threshold',
+    },
+    {
+      id: 'targetReturn',
+      label: 'Target return threshold',
+      symbolLatex: 'B',
+      varKey: 'targetB',
+      colorRole: 'series-b',
+      unit: '%',
+      format: 'percent',
+      precision: 1,
+      min: -0.1,
+      max: 0.15,
+      step: 0.005,
+      defaultValue: DEFAULT_RETURN_MOMENTS_PARAMS.targetReturn,
+      group: 'Sample & threshold',
+    },
+    {
+      id: 'outlierShock',
+      label: 'Tail observation shock',
+      symbolLatex: 'X_{\\text{shock}}',
+      varKey: 'shock',
+      colorRole: 'accent',
+      unit: '%',
+      format: 'percent',
+      precision: 1,
+      min: -0.4,
+      max: 0.4,
+      step: 0.01,
+      defaultValue: DEFAULT_RETURN_MOMENTS_PARAMS.outlierShock,
+      group: 'Sample & threshold',
+    },
+    {
+      id: 'shapeSkew',
+      label: 'Overlay skewness',
+      symbolLatex: '\\text{Skew}',
+      varKey: 'skew',
+      colorRole: 'accent',
+      format: 'decimal',
+      precision: 2,
+      min: -2.0,
+      max: 2.0,
+      step: 0.05,
+      defaultValue: DEFAULT_RETURN_MOMENTS_PARAMS.shapeSkew,
+      group: 'Distribution shape',
+    },
+    {
+      id: 'shapeExcessKurt',
+      label: 'Overlay excess kurtosis',
+      symbolLatex: '\\text{Kurt}_E',
+      varKey: 'kurt',
+      colorRole: 'series-a',
+      format: 'decimal',
+      precision: 2,
+      min: -1.0,
+      max: 6.0,
+      step: 0.1,
+      defaultValue: DEFAULT_RETURN_MOMENTS_PARAMS.shapeExcessKurt,
+      group: 'Distribution shape',
+    },
+    {
+      id: 'horizonDays',
+      label: 'Scaling horizon (days)',
+      symbolLatex: 'T',
+      varKey: 'horizon',
+      colorRole: 'neutral',
+      unit: 'd',
+      format: 'decimal',
+      precision: 0,
+      min: 1,
+      max: 252,
+      step: 1,
+      defaultValue: DEFAULT_RETURN_MOMENTS_PARAMS.horizonDays,
+      group: 'Volatility scaling',
+    },
+  ],
+  formulas: [
+    {
+      id: 'target-downside-dev',
+      title: 'Target downside deviation (semi-deviation below B)',
+      symbolicLatex:
+        '\\htmlData{var=starget}{s_{\\text{Target}}} = \\sqrt{\\frac{\\sum_{X_i \\le \\htmlData{var=targetB}{B}} (X_i - \\htmlData{var=targetB}{B})^2}{n - 1}}',
+      substitutedLatex: (_params, c) =>
+        `s_{\\text{Target}} = ${fmtPct(c.stats.targetDownsideDeviation)} \\quad (n = ${c.stats.n},\\; ${c.stats.belowTargetCount}\\text{ obs} \\le ${fmtPct(c.targetReturn, 1)})`,
+      linkedVars: [
+        { varKey: 'targetB', label: 'B', meaning: 'Target threshold', colorRole: 'series-b' },
+        { varKey: 'starget', label: 's_Target', meaning: 'Downside deviation', colorRole: 'accent' },
+      ],
+    },
+    {
+      id: 'moments-scaling',
+      title: 'Sample skewness, excess kurtosis, and root-time scaling',
+      symbolicLatex:
+        '\\begin{aligned} \\htmlData{var=skew}{\\text{Skew}} &= \\frac{1}{n}\\sum\\left(\\frac{X_i-\\bar{X}}{s}\\right)^3, \\quad \\htmlData{var=kurt}{\\text{Kurt}_E} = \\frac{1}{n}\\sum\\left(\\frac{X_i-\\bar{X}}{s}\\right)^4 - 3 \\\\[4pt] \\sigma_T &= \\sqrt{\\htmlData{var=horizon}{T}}\\,s \\end{aligned}',
+      substitutedLatex: (_params, c) =>
+        `\\begin{aligned} \\text{Skew}_{\\text{sample}} &= ${c.stats.skewness.toFixed(2)}, \\quad \\text{Kurt}_{E,\\text{sample}} = ${c.stats.excessKurtosis.toFixed(2)} \\\\[4pt] \\sigma_{${c.horizonDays}d} &= \\sqrt{${c.horizonDays}} \\times ${fmtPct(c.stats.sampleStdDev)} = ${fmtPct(c.scaledVolatility)} \\end{aligned}`,
+      linkedVars: [
+        { varKey: 'skew', label: 'Skew', meaning: 'Sample 3rd moment', colorRole: 'accent' },
+        { varKey: 'kurt', label: 'Kurt_E', meaning: 'Sample 4th moment', colorRole: 'series-a' },
+        { varKey: 'horizon', label: 'T', meaning: 'Scaling horizon', colorRole: 'neutral' },
+      ],
+    },
+  ],
+  kpis: [
+    {
+      id: 'mean-vs-median',
+      label: 'Sample mean',
+      format: 'percent',
+      precision: 2,
+      getValue: (c) => c.stats.mean,
+      getDeltaLabel: (c) => ({
+        text: `Median ${fmtPct(c.stats.median)}`,
+        tone: Math.abs(c.meanMedianGap) > 0.01 ? 'negative' : 'neutral',
+      }),
+    },
+    {
+      id: 'sample-std',
+      label: 'Sample std dev (s)',
+      format: 'percent',
+      precision: 2,
+      getValue: (c) => c.stats.sampleStdDev,
+      getDeltaLabel: (c) => ({
+        text: `σ = ${fmtPct(c.stats.popStdDev)} | MAD ${fmtPct(c.stats.mad)}`,
+        tone: 'neutral',
+      }),
+    },
+    {
+      id: 'target-downside',
+      label: 'Target downside dev',
+      format: 'percent',
+      precision: 2,
+      getValue: (c) => c.stats.targetDownsideDeviation,
+      getDeltaLabel: (c) => ({
+        text: `${c.stats.belowTargetCount}/${c.stats.n} obs ≤ ${fmtPct(c.targetReturn, 1)}`,
+        tone: c.stats.belowTargetCount > 0 ? 'negative' : 'positive',
+      }),
+    },
+    {
+      id: 'cv-or-scaled',
+      label: 'Coeff. of variation',
+      format: 'ratio',
+      precision: 2,
+      getValue: (c) => (Number.isFinite(c.stats.cv) ? c.stats.cv : 0),
+      getDeltaLabel: (c) => ({
+        text: `${c.horizonDays}d vol ${fmtPct(c.scaledVolatility)}`,
+        tone: 'neutral',
+      }),
+    },
+  ],
+  presets: [
+    {
+      id: 'case-12m',
+      label: '12M downside case',
+      tag: 'B = 3.0%',
+      params: {
+        datasetPreset: 0,
+        targetReturn: 0.03,
+        outlierShock: -0.04,
+        shapeSkew: -0.66,
+        shapeExcessKurt: 4.49,
+        horizonDays: 22,
+      },
+      intuitionNote:
+        'Seven of twelve months land at or below 3%, yet the denominator stays n − 1 = 11 rather than 7.',
+    },
+    {
+      id: 'practice-10m',
+      label: '10M practice set',
+      tag: 's = 2.53%',
+      params: {
+        datasetPreset: 1,
+        targetReturn: 0.02,
+        outlierShock: -0.02,
+        shapeSkew: -0.5,
+        shapeExcessKurt: 0.2,
+        horizonDays: 12,
+      },
+      intuitionNote:
+        'With mean 3.00% and median 3.75%, the slight left skew keeps target downside deviation at 1.50% below a 2% target.',
+    },
+    {
+      id: 'tail-crash',
+      label: 'Extreme tail shock',
+      tag: 'Outlier −30%',
+      params: {
+        datasetPreset: 0,
+        targetReturn: 0.03,
+        outlierShock: -0.3,
+        shapeSkew: -1.6,
+        shapeExcessKurt: 5.0,
+        horizonDays: 22,
+      },
+      intuitionNote:
+        'Dragging a single month to −30% breaches the lower Tukey fence, pulls the mean sharply left, and leaves the median unchanged.',
+    },
+    {
+      id: 'normal-baseline',
+      label: 'Normal baseline',
+      tag: 'Skew 0, Kurt 0',
+      params: {
+        datasetPreset: 2,
+        targetReturn: 0.01,
+        outlierShock: -0.02,
+        shapeSkew: 0,
+        shapeExcessKurt: 0,
+        horizonDays: 252,
+      },
+      intuitionNote:
+        'When skewness and excess kurtosis are both zero, the overlay collapses onto the symmetric Gaussian curve.',
+    },
+  ],
+  storySteps: [
+    {
+      id: 'step-downside',
+      stepIndex: 1,
+      title: 'Downside deviation penalizes only shortfalls below B',
+      body: 'Observations above the target threshold contribute zero to the numerator, while the denominator stays fixed at n − 1 across the entire sample. Raising B pushes more returns into the shaded region.',
+      params: { datasetPreset: 0, targetReturn: 0.03, outlierShock: -0.04 },
+      highlightVarKey: 'targetB',
+    },
+    {
+      id: 'step-outlier',
+      stepIndex: 2,
+      title: 'A single outlier drags mean and s far more than median',
+      body: 'Squaring deviations gives extreme losses disproportionate weight in sample variance and standard deviation. Meanwhile, the median and Median AD barely budge when one observation breaks the Tukey fence.',
+      params: { datasetPreset: 0, outlierShock: -0.3, shapeSkew: -1.5, shapeExcessKurt: 4.5 },
+      highlightVarKey: 'shock',
+    },
+    {
+      id: 'step-fat-tails',
+      stepIndex: 3,
+      title: 'Positive excess kurtosis sharpens the peak and thickens tails',
+      body: 'Real equity returns display leptokurtosis relative to a Gaussian baseline. Comparing the solid overlay against the dashed normal curve highlights where tail risk is concentrated.',
+      params: { datasetPreset: 2, shapeSkew: -0.66, shapeExcessKurt: 4.8, outlierShock: -0.095 },
+      highlightVarKey: 'kurt',
+    },
+    {
+      id: 'step-normal',
+      stepIndex: 4,
+      title: 'Symmetric benchmarks hide negative-skew risk',
+      body: 'Setting skewness and excess kurtosis to zero aligns the overlay with a normal curve, where upside and downside deviations balance around the mean. Compare how much smaller the left tail looks than under negative skew.',
+      params: { datasetPreset: 1, targetReturn: 0.02, outlierShock: -0.02, shapeSkew: 0, shapeExcessKurt: 0 },
+      highlightVarKey: 'skew',
+    },
+  ],
+  compute: (params) => computeReturnMoments(params),
+};

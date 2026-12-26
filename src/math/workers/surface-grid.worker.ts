@@ -3,23 +3,104 @@ import {
   type DcfParams,
   type DcfSensitivityGrid,
 } from '../equities/dcf-growth';
+import {
+  computeHypothesisPowerGrid,
+  type HypothesisTestingParams,
+  type PowerSensitivityGrid,
+} from '../quant/hypothesis-testing';
+import {
+  computeRegressionSseGrid,
+  type SimpleLinearRegressionParams,
+  type SseGrid2D,
+} from '../quant/simple-linear-regression';
+import {
+  buildOptionSurfaceGrid,
+  type SensitivityGrid,
+} from '../quant/simulation-lab';
 
-interface WorkerRequest {
-  requestId: number;
-  params: DcfParams;
-  gridSize?: number;
-}
+export type SurfaceWorkerRequest =
+  | {
+      kind?: 'dcf-grid';
+      requestId: number;
+      params: DcfParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'option-surface-grid';
+      requestId: number;
+      strikePrice: number;
+      riskFreeRate: number;
+      horizonYears: number;
+      gridSize?: number;
+    }
+  | {
+      kind: 'hypothesis-power-grid';
+      requestId: number;
+      params: HypothesisTestingParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'regression-sse-grid';
+      requestId: number;
+      params: SimpleLinearRegressionParams;
+      gridSize?: number;
+    };
 
-interface WorkerResponse {
-  requestId: number;
-  grid: DcfSensitivityGrid;
-}
+export type SurfaceWorkerResponse =
+  | { kind: 'dcf-grid'; requestId: number; grid: DcfSensitivityGrid }
+  | { kind: 'option-surface-grid'; requestId: number; grid: SensitivityGrid }
+  | { kind: 'hypothesis-power-grid'; requestId: number; grid: PowerSensitivityGrid }
+  | { kind: 'regression-sse-grid'; requestId: number; grid: SseGrid2D };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 
-ctx.onmessage = (event: MessageEvent<WorkerRequest>) => {
-  const { requestId, params, gridSize } = event.data;
-  const grid = computeDcfSensitivityGrid(params, { gridSize: gridSize ?? 28 });
-  const response: WorkerResponse = { requestId, grid };
-  ctx.postMessage(response);
+ctx.onmessage = (event: MessageEvent<SurfaceWorkerRequest>) => {
+  const msg = event.data;
+
+  switch (msg.kind) {
+    case 'option-surface-grid': {
+      const grid = buildOptionSurfaceGrid(
+        msg.strikePrice,
+        msg.riskFreeRate,
+        msg.horizonYears,
+        msg.gridSize ?? 30,
+      );
+      ctx.postMessage({
+        kind: 'option-surface-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'hypothesis-power-grid': {
+      const grid = computeHypothesisPowerGrid(msg.params, msg.gridSize ?? 28);
+      ctx.postMessage({
+        kind: 'hypothesis-power-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'regression-sse-grid': {
+      const grid = computeRegressionSseGrid(msg.params, msg.gridSize ?? 35);
+      ctx.postMessage({
+        kind: 'regression-sse-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'dcf-grid':
+    default: {
+      const grid = computeDcfSensitivityGrid(msg.params, {
+        gridSize: msg.gridSize ?? 28,
+      });
+      ctx.postMessage({
+        kind: 'dcf-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+  }
 };

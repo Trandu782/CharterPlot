@@ -36,3 +36,6 @@ next-env.d.ts
 # Copyrighted CFA Program Curriculum PDFs — never commit
 /Curriculum 2027 LV1/
 /Curriculum 2027 LV2/
+
+.vercel
+.env*
