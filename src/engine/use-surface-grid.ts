@@ -1,6 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type {
+  CournotOligopolyParams,
+  CournotProfitGrid,
+} from '@/math/economics/cournot-oligopoly';
 import {
   computeDcfSensitivityGrid,
   type DcfParams,
@@ -175,6 +179,27 @@ export function useRegressionSseGrid(
     fallback,
     (requestId) => ({
       kind: 'regression-sse-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useCournotProfitGrid(
+  params: CournotOligopolyParams,
+  fallback: CournotProfitGrid,
+  enabled: boolean,
+  gridSize = 35,
+): CournotProfitGrid {
+  const depsKey = `${params.demandIntercept}|${params.demandSlope}|${params.marginalCost}|${gridSize}`;
+
+  return useWorkerGrid<CournotProfitGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'cournot-profit-grid',
       requestId,
       params,
       gridSize,

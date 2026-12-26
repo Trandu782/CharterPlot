@@ -1,4 +1,9 @@
 import {
+  computeCournotProfitGrid,
+  type CournotOligopolyParams,
+  type CournotProfitGrid,
+} from '../economics/cournot-oligopoly';
+import {
   computeDcfSensitivityGrid,
   type DcfParams,
   type DcfSensitivityGrid,
@@ -44,13 +49,20 @@ export type SurfaceWorkerRequest =
       requestId: number;
       params: SimpleLinearRegressionParams;
       gridSize?: number;
+    }
+  | {
+      kind: 'cournot-profit-grid';
+      requestId: number;
+      params: CournotOligopolyParams;
+      gridSize?: number;
     };
 
 export type SurfaceWorkerResponse =
   | { kind: 'dcf-grid'; requestId: number; grid: DcfSensitivityGrid }
   | { kind: 'option-surface-grid'; requestId: number; grid: SensitivityGrid }
   | { kind: 'hypothesis-power-grid'; requestId: number; grid: PowerSensitivityGrid }
-  | { kind: 'regression-sse-grid'; requestId: number; grid: SseGrid2D };
+  | { kind: 'regression-sse-grid'; requestId: number; grid: SseGrid2D }
+  | { kind: 'cournot-profit-grid'; requestId: number; grid: CournotProfitGrid };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -85,6 +97,15 @@ ctx.onmessage = (event: MessageEvent<SurfaceWorkerRequest>) => {
       const grid = computeRegressionSseGrid(msg.params, msg.gridSize ?? 35);
       ctx.postMessage({
         kind: 'regression-sse-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'cournot-profit-grid': {
+      const grid = computeCournotProfitGrid(msg.params, msg.gridSize ?? 35);
+      ctx.postMessage({
+        kind: 'cournot-profit-grid',
         requestId: msg.requestId,
         grid,
       } satisfies SurfaceWorkerResponse);

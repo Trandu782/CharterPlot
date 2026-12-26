@@ -33,6 +33,22 @@ import { simulationLabDefinition } from '@/visualizers/qm-simulation-lab/definit
 import { SimulationLabChart } from '@/visualizers/qm-simulation-lab/SimulationLabChart';
 import { simpleLinearRegressionDefinition } from '@/visualizers/qm-simple-linear-regression/definition';
 import { SimpleLinearRegressionChart } from '@/visualizers/qm-simple-linear-regression/SimpleLinearRegressionChart';
+import { firmCostBreakevenDefinition } from '@/visualizers/ec-firm-cost-breakeven-shutdown/definition';
+import { FirmCostBreakevenChart } from '@/visualizers/ec-firm-cost-breakeven-shutdown/FirmCostBreakevenChart';
+import { cournotOligopolyDefinition } from '@/visualizers/ec-cournot-oligopoly-equilibrium/definition';
+import { CournotOligopolyChart } from '@/visualizers/ec-cournot-oligopoly-equilibrium/CournotOligopolyChart';
+import { marketConcentrationDefinition } from '@/visualizers/ec-market-concentration-hhi/definition';
+import { MarketConcentrationChart } from '@/visualizers/ec-market-concentration-hhi/MarketConcentrationChart';
+import { fiscalMultiplierDefinition } from '@/visualizers/ec-fiscal-multiplier-dynamics/definition';
+import { FiscalMultiplierChart } from '@/visualizers/ec-fiscal-multiplier-dynamics/FiscalMultiplierChart';
+import { tradeWelfareDefinition } from '@/visualizers/ec-trade-tariff-quota-welfare/definition';
+import { TradeWelfareChart } from '@/visualizers/ec-trade-tariff-quota-welfare/TradeWelfareChart';
+import { realFxAsymmetryDefinition } from '@/visualizers/ec-real-fx-quote-asymmetry/definition';
+import { RealFxAsymmetryChart } from '@/visualizers/ec-real-fx-quote-asymmetry/RealFxAsymmetryChart';
+import { fxCrossRateDefinition } from '@/visualizers/ec-fx-cross-rate-triangular-arb/definition';
+import { FxCrossRateChart } from '@/visualizers/ec-fx-cross-rate-triangular-arb/FxCrossRateChart';
+import { coveredInterestParityDefinition } from '@/visualizers/ec-covered-interest-parity-forwards/definition';
+import { CoveredInterestParityChart } from '@/visualizers/ec-covered-interest-parity-forwards/CoveredInterestParityChart';
 
 export interface RegisteredVisualizer {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -93,6 +109,38 @@ export const VISUALIZER_REGISTRY: RegisteredVisualizer[] = [
   {
     definition: simpleLinearRegressionDefinition,
     ChartComponent: SimpleLinearRegressionChart,
+  },
+  {
+    definition: firmCostBreakevenDefinition,
+    ChartComponent: FirmCostBreakevenChart,
+  },
+  {
+    definition: cournotOligopolyDefinition,
+    ChartComponent: CournotOligopolyChart,
+  },
+  {
+    definition: marketConcentrationDefinition,
+    ChartComponent: MarketConcentrationChart,
+  },
+  {
+    definition: fiscalMultiplierDefinition,
+    ChartComponent: FiscalMultiplierChart,
+  },
+  {
+    definition: tradeWelfareDefinition,
+    ChartComponent: TradeWelfareChart,
+  },
+  {
+    definition: realFxAsymmetryDefinition,
+    ChartComponent: RealFxAsymmetryChart,
+  },
+  {
+    definition: fxCrossRateDefinition,
+    ChartComponent: FxCrossRateChart,
+  },
+  {
+    definition: coveredInterestParityDefinition,
+    ChartComponent: CoveredInterestParityChart,
   },
   {
     definition: bondConvexityDefinition,
