@@ -1,0 +1,100 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+
+export interface PlotMargin {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+interface PlotFrameProps {
+  title: string;
+  height?: number;
+  minHeight?: number;
+  margin?: PlotMargin;
+  children: (dims: {
+    width: number;
+    height: number;
+    innerWidth: number;
+    innerHeight: number;
+    margin: PlotMargin;
+    isCompact: boolean;
+  }) => React.ReactNode;
+  className?: string;
+}
+
+const DEFAULT_MARGIN: PlotMargin = { top: 20, right: 24, bottom: 62, left: 60 };
+
+export function PlotFrame({
+  title,
+  height = 380,
+  minHeight = 260,
+  margin = DEFAULT_MARGIN,
+  children,
+  className = '',
+}: PlotFrameProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [measuredWidth, setMeasuredWidth] = useState(680);
+
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+
+    const update = () => {
+      const next = Math.floor(el.getBoundingClientRect().width);
+      if (next > 0) {
+        setMeasuredWidth(next);
+      }
+    };
+
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const isCompact = measuredWidth < 460;
+  const effectiveMargin: PlotMargin = isCompact
+    ? {
+        top: Math.min(margin.top, 20),
+        right: Math.min(margin.right, 16),
+        bottom: Math.max(margin.bottom, 54),
+        left: Math.min(margin.left, 48),
+      }
+    : margin;
+
+  const effectiveHeight = isCompact ? Math.max(minHeight, Math.round(height * 0.72)) : height;
+  const innerWidth = Math.max(120, measuredWidth - effectiveMargin.left - effectiveMargin.right);
+  const innerHeight = Math.max(120, effectiveHeight - effectiveMargin.top - effectiveMargin.bottom);
+
+  return (
+    <div
+      ref={wrapperRef}
+      className={`w-full select-none ${className}`}
+      style={{ minHeight: effectiveHeight }}
+    >
+      <svg
+        data-export-chart="true"
+        role="img"
+        aria-label={title}
+        width={measuredWidth}
+        height={effectiveHeight}
+        viewBox={`0 0 ${measuredWidth} ${effectiveHeight}`}
+        className="block w-full overflow-visible"
+      >
+        <title>{title}</title>
+        {children({
+          width: measuredWidth,
+          height: effectiveHeight,
+          innerWidth,
+          innerHeight,
+          margin: effectiveMargin,
+          isCompact,
+        })}
+      </svg>
+    </div>
+  );
+}

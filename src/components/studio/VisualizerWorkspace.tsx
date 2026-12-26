@@ -1,0 +1,389 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { ChevronRight, Pin, PinOff } from 'lucide-react';
+import {
+  buildModuleKey,
+  getDefaultParams,
+  type ChartViewMode,
+  type PresetSpec,
+  type StoryStepSpec,
+  type VisualizerDefinition,
+} from '@/engine/schema';
+import { canonicalizeParams, decodeParams, encodeParams } from '@/engine/url-codec';
+import { useVisualizerUiStore } from '@/engine/store';
+import { userStatePort } from '@/ports/user-state.port';
+import { ExportPopover } from './ExportPopover';
+import { KpiStrip } from './KpiStrip';
+import { LinkedFormula } from './LinkedFormula';
+import { ParameterControls } from './ParameterControls';
+import { ScrollytellingRail } from './ScrollytellingRail';
+
+export interface VisualizerChartProps<
+  TParams extends Record<string, number>,
+  TComputed,
+> {
+  params: TParams;
+  computed: TComputed;
+  viewMode: ChartViewMode;
+  activeOverlays: string[];
+  onChangeParams: (partial: Partial<TParams>) => void;
+  height?: number;
+}
+
+interface VisualizerWorkspaceProps<
+  TParams extends Record<string, number>,
+  TComputed,
+> {
+  definition: VisualizerDefinition<TParams, TComputed>;
+  ChartComponent: React.ComponentType<VisualizerChartProps<TParams, TComputed>>;
+  initialEncodedParams?: string | null;
+  initialParamsOverride?: Record<string, number> | null;
+  embedMode?: boolean;
+}
+
+const VIEW_LABELS: Record<ChartViewMode, string> = {
+  'primary-2d': '2D curve',
+  'heatmap-2d': 'Heatmap',
+  'surface-3d': '3D surface',
+};
+
+export function VisualizerWorkspace<
+  TParams extends Record<string, number>,
+  TComputed,
+>({
+  definition,
+  ChartComponent,
+  initialEncodedParams,
+  initialParamsOverride,
+  embedMode = false,
+}: VisualizerWorkspaceProps<TParams, TComputed>) {
+  const defaults = useMemo(
+    () => getDefaultParams(definition as VisualizerDefinition<TParams, unknown>),
+    [definition],
+  );
+
+  const initialParams = useMemo(() => {
+    if (initialParamsOverride) {
+      return canonicalizeParams(
+        { ...defaults, ...initialParamsOverride } as TParams,
+        definition.parameters,
+      );
+    }
+    if (initialEncodedParams) {
+      return decodeParams(
+        initialEncodedParams,
+        definition.schemaVersion,
+        definition.parameters,
+      );
+    }
+    return defaults;
+  }, [defaults, definition.parameters, definition.schemaVersion, initialEncodedParams, initialParamsOverride]);
+
+  const [params, setParams] = useState<TParams>(initialParams);
+  const [activePresetId, setActivePresetId] = useState<string | null>(
+    definition.presets[0]?.id ?? null,
+  );
+  const chartContainerRef = useRef<HTMLDivElement>(null);
+
+  const viewMode = useVisualizerUiStore((s) => s.viewMode);
+  const setViewMode = useVisualizerUiStore((s) => s.setViewMode);
+  const studioPinned = useVisualizerUiStore((s) => s.studioPinned);
+  const setStudioPinned = useVisualizerUiStore((s) => s.setStudioPinned);
+  const mobileTab = useVisualizerUiStore((s) => s.mobileTab);
+  const setMobileTab = useVisualizerUiStore((s) => s.setMobileTab);
+  const activeOverlays = useVisualizerUiStore((s) => s.activeOverlays);
+  const resetForVisualizer = useVisualizerUiStore((s) => s.resetForVisualizer);
+
+  useEffect(() => {
+    resetForVisualizer();
+    // Quietly mark module explored in local or cloud progress tracker
+    if (!embedMode) {
+      const moduleKey = buildModuleKey(definition.curriculum);
+      void userStatePort.setModuleProgress(moduleKey, 'explored');
+    }
+  }, [definition.id, definition.curriculum, embedMode, resetForVisualizer]);
+
+  // Debounced URL query sync (zero server round-trip)
+  const encodedQuery = useMemo(
+    () => encodeParams(params, definition.schemaVersion, definition.parameters),
+    [params, definition.schemaVersion, definition.parameters],
+  );
+
+  useEffect(() => {
+    if (embedMode || typeof window === 'undefined') return;
+    const handle = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('p', encodedQuery);
+      window.history.replaceState(null, '', url.toString());
+    }, 180);
+    return () => window.clearTimeout(handle);
+  }, [encodedQuery, embedMode]);
+
+  const computed = useMemo(() => definition.compute(params), [definition, params]);
+
+  const handleChangeParam = (id: keyof TParams & string, value: number) => {
+    setActivePresetId(null);
+    setParams((prev) =>
+      canonicalizeParams({ ...prev, [id]: value } as TParams, definition.parameters),
+    );
+  };
+
+  const handleChangeParams = (partial: Partial<TParams>) => {
+    setActivePresetId(null);
+    setParams((prev) =>
+      canonicalizeParams({ ...prev, ...partial } as TParams, definition.parameters),
+    );
+  };
+
+  const handleSelectPreset = (preset: PresetSpec<TParams>) => {
+    setActivePresetId(preset.id);
+    setParams(
+      canonicalizeParams({ ...defaults, ...preset.params } as TParams, definition.parameters),
+    );
+  };
+
+  const handleLoadStepParams = (step: StoryStepSpec<TParams>) => {
+    if (!step.params) return;
+    setActivePresetId(null);
+    setParams((prev) =>
+      canonicalizeParams({ ...prev, ...step.params } as TParams, definition.parameters),
+    );
+  };
+
+  const handleReset = () => {
+    setActivePresetId(definition.presets[0]?.id ?? null);
+    setParams(defaults);
+  };
+
+  const effectiveViewMode = definition.supportedViews.includes(viewMode)
+    ? viewMode
+    : definition.supportedViews[0] ?? 'primary-2d';
+
+  if (embedMode) {
+    return (
+      <div className="flex min-h-screen flex-col justify-between bg-[var(--bg-surface)] p-4">
+        <div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 className="font-display text-[20px] font-normal text-[var(--text-primary)]">
+                {definition.title}
+              </h1>
+              <p className="text-[12px] text-[var(--text-muted)]">
+                {definition.curriculum.topicTitle} · Vol. {definition.curriculum.volumeNumber}
+              </p>
+            </div>
+            {definition.supportedViews.length > 1 && (
+              <div className="inline-flex rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-0.5">
+                {definition.supportedViews.map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setViewMode(mode)}
+                    className={`rounded-[4px] px-2 py-1 text-[11px] font-medium transition-colors ${
+                      effectiveViewMode === mode
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {VIEW_LABELS[mode]}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div ref={chartContainerRef}>
+            <ChartComponent
+              params={params}
+              computed={computed}
+              viewMode={effectiveViewMode}
+              activeOverlays={activeOverlays}
+              onChangeParams={handleChangeParams}
+              height={320}
+            />
+          </div>
+        </div>
+        <div className="mt-3 flex items-center justify-between border-t border-[var(--border-hairline)] pt-2 text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono-num">CharterPlot · 2027 Level I</span>
+          <Link
+            href={`/cfa/${definition.curriculum.level}/${definition.curriculum.topicSlug}/${definition.slug}?p=${encodedQuery}`}
+            target="_blank"
+            className="text-[var(--accent-primary)] hover:underline"
+          >
+            Open interactive studio
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const lmLabels = definition.curriculum.learningModules
+    .map((m) => `LM ${m.number}`)
+    .join(', ');
+
+  return (
+    <div className="viz-studio-shell viz-entrance mx-auto w-full max-w-[1480px] px-4 py-6 sm:px-6 lg:px-8">
+      {/* Quiet breadcrumb & header */}
+      <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <nav aria-label="Breadcrumb" className="mb-1.5 flex flex-wrap items-center gap-1 font-mono-num text-[12px] text-[var(--text-muted)]">
+            <Link href="/cfa/level-1" className="hover:text-[var(--text-primary)]">
+              Level I
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <Link
+              href={`/cfa/${definition.curriculum.level}/${definition.curriculum.topicSlug}`}
+              className="hover:text-[var(--text-primary)]"
+            >
+              {definition.curriculum.topicTitle}
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>
+              Vol. {definition.curriculum.volumeNumber} · {lmLabels}
+            </span>
+          </nav>
+
+          <h1 className="font-display text-[28px] sm:text-[34px] font-normal leading-[1.15] tracking-[-0.02em] text-[var(--text-primary)]">
+            {definition.title}
+          </h1>
+          <p className="mt-1.5 max-w-[66ch] text-[15px] leading-relaxed text-[var(--text-secondary)]">
+            {definition.subtitle}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setStudioPinned(!studioPinned)}
+            className="hidden h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] xl:inline-flex"
+            aria-pressed={studioPinned}
+          >
+            {studioPinned ? (
+              <PinOff className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <Pin className="h-4 w-4" strokeWidth={1.5} />
+            )}
+            {studioPinned ? 'Unpin stage' : 'Pin stage'}
+          </button>
+
+          <ExportPopover
+            visualizerId={definition.id}
+            slug={definition.slug}
+            schemaVersion={definition.schemaVersion}
+            title={definition.title}
+            subtitle={`${definition.curriculum.topicTitle} · 2027 Level I`}
+            params={params}
+            encodedQuery={encodedQuery}
+            chartContainerRef={chartContainerRef}
+          />
+        </div>
+      </header>
+
+      {/* Main Split-Pane Studio (adapts cleanly for Desktop, Tablet, Foldable Duo, Mobile) */}
+      <div className="viz-studio-grid">
+        {/* Primary Stage Column */}
+        <div className={`viz-stage-column ${studioPinned ? 'viz-stage-sticky' : ''}`}>
+          <KpiStrip kpis={definition.kpis} computed={computed} />
+
+          <div
+            className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5"
+            style={{ boxShadow: 'var(--shadow-card)' }}
+          >
+            {definition.supportedViews.length > 1 && (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+                <div
+                  role="tablist"
+                  aria-label="Chart visualization mode"
+                  className="inline-flex rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-0.5"
+                >
+                  {definition.supportedViews.map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="tab"
+                      aria-selected={effectiveViewMode === mode}
+                      onClick={() => setViewMode(mode)}
+                      className={`rounded-[4px] px-3 py-1 text-[12px] font-medium transition-colors ${
+                        effectiveViewMode === mode
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+                      }`}
+                    >
+                      {VIEW_LABELS[mode]}
+                    </button>
+                  ))}
+                </div>
+                <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                  2027 Level I · {lmLabels}
+                </span>
+              </div>
+            )}
+
+            <div ref={chartContainerRef} className="viz-mobile-chart-box">
+              <ChartComponent
+                params={params}
+                computed={computed}
+                viewMode={effectiveViewMode}
+                activeOverlays={activeOverlays}
+                onChangeParams={handleChangeParams}
+                height={400}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Sheet Tabs (visible only < 768px) */}
+        <div className="viz-mobile-tabs" role="tablist" aria-label="Studio panel tabs">
+          {(['controls', 'formula', 'guide'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === tab}
+              onClick={() => setMobileTab(tab)}
+              className={`h-9 rounded-[6px] text-[13px] font-medium capitalize transition-colors ${
+                mobileTab === tab
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]'
+                  : 'text-[var(--text-secondary)] border border-transparent'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        {/* Right Inspector Column */}
+        <div className="viz-inspector-column">
+          <div className={`${mobileTab === 'formula' ? 'block' : 'hidden md:block'}`}>
+            <LinkedFormula
+              formulas={definition.formulas}
+              params={params}
+              computed={computed}
+            />
+          </div>
+
+          <div className={`${mobileTab === 'controls' ? 'block' : 'hidden md:block'}`}>
+            <ParameterControls
+              parameters={definition.parameters}
+              presets={definition.presets}
+              params={params}
+              activePresetId={activePresetId}
+              onChangeParam={handleChangeParam}
+              onSelectPreset={handleSelectPreset}
+              onReset={handleReset}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Below-the-fold Guided Intuition Scrollytelling */}
+      <div className={`${mobileTab === 'guide' ? 'block' : 'hidden md:block'}`}>
+        <ScrollytellingRail
+          steps={definition.storySteps}
+          onLoadStepParams={handleLoadStepParams}
+        />
+      </div>
+    </div>
+  );
+}

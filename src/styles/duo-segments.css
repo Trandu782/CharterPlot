@@ -1,0 +1,147 @@
+/* Multi-Device, Container Query & Dual-Screen / Foldable ("iPhone Duo") Layout Rules */
+
+.viz-studio-shell {
+  container-type: inline-size;
+  container-name: viz-studio;
+}
+
+/* Desktop default: 65% stage / 35% inspector */
+.viz-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.viz-stage-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.viz-stage-sticky {
+  position: sticky;
+  top: 72px;
+}
+
+.viz-inspector-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Mobile tabs hidden on tablet/desktop */
+.viz-mobile-tabs {
+  display: none;
+}
+
+/* Tablet / iPad Split View (768px - 1199px) */
+@media (max-width: 1199px) and (min-width: 768px) {
+  .viz-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .viz-stage-sticky {
+    position: static;
+  }
+
+  .viz-inspector-column {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+}
+
+/* Single-Screen Mobile (< 768px): Sticky top stage + lower sheet tabs */
+@media (max-width: 767px) {
+  .viz-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .viz-stage-sticky {
+    position: sticky;
+    top: 56px;
+    z-index: 20;
+    background-color: var(--bg-page);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .viz-mobile-chart-box {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .viz-mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-control);
+    background-color: var(--bg-raised);
+    border: 1px solid var(--border-hairline);
+  }
+
+  .viz-inspector-column {
+    gap: 12px;
+  }
+}
+
+/* Dual-Screen / Foldable Book Posture ("iPhone Duo") */
+@media (horizontal-viewport-segments: 2) {
+  .viz-studio-grid {
+    display: grid;
+    grid-template-columns:
+      env(viewport-segment-width 0 0)
+      env(viewport-segment-width 1 0);
+    column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+    align-items: start;
+  }
+
+  .viz-stage-column {
+    position: sticky;
+    top: 64px;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    padding-right: 12px;
+  }
+
+  .viz-inspector-column {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    padding-left: 12px;
+  }
+
+  .viz-mobile-tabs {
+    display: none;
+  }
+}
+
+/* Subtle single load entrance (no bouncy springs, no parallax) */
+@keyframes viz-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.viz-entrance {
+  animation: viz-fade-in 260ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viz-entrance {
+    animation: none;
+  }
+}

@@ -1,0 +1,143 @@
+/* Editorial Academic Design System — Unslop Discipline */
+/* Warm paper neutrals (light) / quiet warm graphite (dark) + Deep Prussian Ink */
+
+:root {
+  /* Light mode: Warm Paper Editorial */
+  --bg-page: #f7f4ee;
+  --bg-sidebar: #f2ede4;
+  --bg-surface: #fdfbf7;
+  --bg-raised: #efe9df;
+  --bg-hover: #ebe4d8;
+
+  --border-hairline: rgba(31, 27, 22, 0.09);
+  --border-strong: rgba(31, 27, 22, 0.16);
+
+  --text-primary: #1f1b16;
+  --text-secondary: #5e554a;
+  --text-muted: #7b7266;
+
+  --accent-primary: #1d4e68;
+  --accent-primary-hover: #173f54;
+  --accent-on-primary: #fdfbf7;
+  --accent-soft: rgba(29, 78, 104, 0.10);
+
+  --series-secondary: #b45309;
+  --series-secondary-soft: rgba(180, 83, 9, 0.11);
+
+  --semantic-positive: #16794c;
+  --semantic-positive-soft: rgba(22, 121, 76, 0.11);
+
+  --semantic-negative: #b91c1c;
+  --semantic-negative-soft: rgba(185, 28, 28, 0.10);
+
+  --shadow-popover: 0 8px 24px rgba(31, 27, 22, 0.08), 0 1px 2px rgba(31, 27, 22, 0.05);
+  --shadow-card: 0 1px 2px rgba(31, 27, 22, 0.04);
+
+  /* Radii (nested) */
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-tag: 4px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-med: 200ms;
+  --dur-slow: 360ms;
+
+  /* Font fallbacks mapped to next/font variables in layout.tsx */
+  --font-display: var(--font-newsreader), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg-sidebar: #12110f;
+  --bg-page: #161513;
+  --bg-surface: #1c1a18;
+  --bg-raised: #262421;
+  --bg-hover: #2d2a26;
+
+  --border-hairline: rgba(239, 233, 222, 0.09);
+  --border-strong: rgba(239, 233, 222, 0.18);
+
+  --text-primary: #efe9de;
+  --text-secondary: #aaa398;
+  --text-muted: #8a847a;
+
+  --accent-primary: #5ba4c9;
+  --accent-primary-hover: #70b3d4;
+  --accent-on-primary: #12110f;
+  --accent-soft: rgba(91, 164, 201, 0.14);
+
+  --series-secondary: #e09132;
+  --series-secondary-soft: rgba(224, 145, 50, 0.14);
+
+  --semantic-positive: #34a870;
+  --semantic-positive-soft: rgba(52, 168, 112, 0.14);
+
+  --semantic-negative: #e05252;
+  --semantic-negative-soft: rgba(224, 82, 82, 0.14);
+
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-card: none;
+
+  color-scheme: dark;
+}
+
+/* Signature detail: Live-linked KaTeX variable underlines (zero re-render highlight) */
+.katex-linked-formula [data-var] {
+  display: inline-block;
+  padding: 0 2px;
+  border-radius: 3px;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.katex-linked-formula [data-var][data-role='accent'] {
+  border-bottom-color: color-mix(in srgb, var(--accent-primary) 42%, transparent);
+}
+
+.katex-linked-formula [data-var][data-role='series-a'] {
+  border-bottom-color: color-mix(in srgb, var(--semantic-positive) 42%, transparent);
+}
+
+.katex-linked-formula [data-var][data-role='series-b'] {
+  border-bottom-color: color-mix(in srgb, var(--series-secondary) 42%, transparent);
+}
+
+.katex-linked-formula [data-var][data-role='neutral'] {
+  border-bottom-color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+
+.katex-linked-formula [data-var][data-highlighted='true'] {
+  background-color: var(--accent-soft);
+  border-bottom-color: var(--accent-primary);
+}
+
+.katex-linked-formula [data-var][data-role='series-b'][data-highlighted='true'] {
+  background-color: var(--series-secondary-soft);
+  border-bottom-color: var(--series-secondary);
+}
+
+.katex-linked-formula [data-var][data-role='series-a'][data-highlighted='true'] {
+  background-color: var(--semantic-positive-soft);
+  border-bottom-color: var(--semantic-positive);
+}
+
+.katex-linked-formula .katex-display {
+  margin: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
+.katex-linked-formula .katex {
+  font-size: 0.94em;
+  color: var(--text-primary);
+}
