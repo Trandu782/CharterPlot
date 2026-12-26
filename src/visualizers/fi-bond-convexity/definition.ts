@@ -89,9 +89,15 @@ export const bondConvexityDefinition: VisualizerDefinition<BondParams, BondAnaly
       format: 'decimal',
       precision: 0,
       min: 1,
-      max: 2,
+      max: 12,
       step: 1,
       defaultValue: DEFAULT_BOND_PARAMS.frequency,
+      options: [
+        { value: 1, label: '1/yr' },
+        { value: 2, label: '2/yr' },
+        { value: 4, label: '4/yr' },
+        { value: 12, label: '12/yr' },
+      ],
       group: 'Bond terms',
     },
     {

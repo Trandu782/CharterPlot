@@ -3,7 +3,7 @@ export interface BondParams {
   couponRate: number;     // decimal, e.g. 0.06 for 6%
   ytm: number;            // decimal, e.g. 0.06 for 6% (supports negative yields down to -0.02)
   maturityYears: number;  // years, 1 to 30 (supports fractional values)
-  frequency: number;      // payments per year: 1 (annual) or 2 (semiannual)
+  frequency: number;      // payments per year: 1 (annual), 2 (semiannual), 4 (quarterly), 12 (monthly)
   yieldShockBps: number;  // basis points, -400 to +400
   parValue: number;       // face value, e.g. 100
 }
@@ -46,13 +46,20 @@ export const DEFAULT_BOND_PARAMS: BondParams = {
   parValue: 100,
 };
 
+export function normalizeFrequency(frequency: number): number {
+  if (!Number.isFinite(frequency) || frequency <= 0) {
+    return 2;
+  }
+  return Math.max(1, Math.round(frequency));
+}
+
 function buildCashFlowSchedule(
   couponRate: number,
   maturityYears: number,
   frequency: number,
   parValue: number,
 ): Array<{ timeYears: number; periodIndex: number; cashFlow: number }> {
-  const m = frequency === 2 ? 2 : 1;
+  const m = normalizeFrequency(frequency);
   const totalPeriodsRaw = Math.max(0.05, maturityYears * m);
   const fullPeriods = Math.floor(totalPeriodsRaw + 1e-9);
   const fraction = totalPeriodsRaw - fullPeriods;
@@ -97,7 +104,7 @@ export function priceBond(
   frequency = 2,
   parValue = 100,
 ): number {
-  const m = frequency === 2 ? 2 : 1;
+  const m = normalizeFrequency(frequency);
   const gross = Math.max(0.01, 1 + ytm / m);
   const schedule = buildCashFlowSchedule(couponRate, maturityYears, m, parValue);
 
@@ -114,7 +121,7 @@ export function priceBond(
  * full price-yield curve points around current YTM.
  */
 export function computeBondAnalytics(params: BondParams): BondAnalytics {
-  const m = params.frequency === 2 ? 2 : 1;
+  const m = normalizeFrequency(params.frequency);
   const par = params.parValue > 0 ? params.parValue : 100;
   const safeYtm = Math.max(-(m * 0.9), params.ytm);
   const gross = Math.max(0.01, 1 + safeYtm / m);

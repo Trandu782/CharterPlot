@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import type { ParameterSpec, PresetSpec } from '@/engine/schema';
 import { useVisualizerUiStore } from '@/engine/store';
@@ -15,6 +15,8 @@ interface ParameterControlsProps<TParams extends Record<string, number>> {
   onReset: () => void;
 }
 
+const COMPLETE_NUMBER_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
+
 function getRoleColor(role?: 'accent' | 'series-a' | 'series-b' | 'neutral'): string {
   switch (role) {
     case 'series-b':
@@ -27,6 +29,213 @@ function getRoleColor(role?: 'accent' | 'series-a' | 'series-b' | 'neutral'): st
     default:
       return 'var(--accent-primary)';
   }
+}
+
+function formatDisplayValue(rawValue: number, displayScale: number, precision: number): string {
+  return String(Number((rawValue * displayScale).toFixed(precision)));
+}
+
+function parseDraftNumber(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed || !COMPLETE_NUMBER_RE.test(trimmed)) {
+    return Number.NaN;
+  }
+  return Number(trimmed);
+}
+
+interface ParameterNumberInputProps {
+  label: string;
+  unit?: string;
+  rawValue: number;
+  displayValue: string;
+  displayScale: number;
+  precision: number;
+  effMin: number;
+  effMax: number;
+  onCommit: (nextValue: number) => void;
+}
+
+function ParameterNumberInput({
+  label,
+  unit,
+  rawValue,
+  displayValue,
+  displayScale,
+  precision,
+  effMin,
+  effMax,
+  onCommit,
+}: ParameterNumberInputProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draftText, setDraftText] = useState(displayValue);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const cancelledRef = useRef(false);
+  const initialRawRef = useRef(rawValue);
+  const initialDisplayRef = useRef(displayValue);
+  const didLiveCommitRef = useRef(false);
+
+  const displayMin = Number((effMin * displayScale).toFixed(precision));
+  const displayMax = Number((effMax * displayScale).toFixed(precision));
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDraftText(displayValue);
+    }
+  }, [displayValue, isEditing]);
+
+  const commitDraft = () => {
+    const parsed = parseDraftNumber(draftText);
+    if (Number.isFinite(parsed)) {
+      const clamped = Math.min(effMax, Math.max(effMin, parsed / displayScale));
+      onCommit(clamped);
+      setDraftText(formatDisplayValue(clamped, displayScale, precision));
+    } else {
+      setDraftText(displayValue);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 py-0.5 focus-within:border-[var(--accent-primary)]">
+      <input
+        ref={inputRef}
+        type="text"
+        inputMode="decimal"
+        aria-label={`${label} numeric value`}
+        className="w-16 bg-transparent text-right font-mono-num text-[13px] text-[var(--text-primary)] focus:outline-none"
+        value={isEditing ? draftText : displayValue}
+        onFocus={(e) => {
+          cancelledRef.current = false;
+          didLiveCommitRef.current = false;
+          initialRawRef.current = rawValue;
+          initialDisplayRef.current = displayValue;
+          setIsEditing(true);
+          setDraftText(displayValue);
+          e.currentTarget.select();
+        }}
+        onChange={(e) => {
+          const nextText = e.target.value;
+          setDraftText(nextText);
+
+          const trimmed = nextText.trim();
+          // Skip live updates while empty, signing, or mid-decimal (e.g. "6.")
+          if (!trimmed || trimmed.endsWith('.')) {
+            return;
+          }
+
+          const parsed = parseDraftNumber(trimmed);
+          if (
+            Number.isFinite(parsed) &&
+            parsed >= displayMin - 1e-9 &&
+            parsed <= displayMax + 1e-9
+          ) {
+            const clamped = Math.min(effMax, Math.max(effMin, parsed / displayScale));
+            didLiveCommitRef.current = true;
+            onCommit(clamped);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            inputRef.current?.blur();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelledRef.current = true;
+            if (didLiveCommitRef.current) {
+              onCommit(initialRawRef.current);
+              didLiveCommitRef.current = false;
+            }
+            setDraftText(initialDisplayRef.current);
+            inputRef.current?.blur();
+          }
+        }}
+        onBlur={() => {
+          if (cancelledRef.current) {
+            cancelledRef.current = false;
+            setDraftText(initialDisplayRef.current);
+          } else {
+            commitDraft();
+          }
+          didLiveCommitRef.current = false;
+          setIsEditing(false);
+        }}
+      />
+      {unit && (
+        <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+          {unit}
+        </span>
+      )}
+    </div>
+  );
+}
+
+interface ParameterSegmentedControlProps {
+  label: string;
+  options: Array<{ value: number; label: string }>;
+  selectedValue: number;
+  onChange: (value: number) => void;
+}
+
+function ParameterSegmentedControl({
+  label,
+  options,
+  selectedValue,
+  onChange,
+}: ParameterSegmentedControlProps) {
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const hasMatch = options.some((opt) => Math.abs(opt.value - selectedValue) < 1e-9);
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="grid grid-cols-4 gap-1 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-1"
+      style={{
+        gridTemplateColumns: `repeat(${Math.min(options.length, 4)}, minmax(0, 1fr))`,
+      }}
+    >
+      {options.map((opt, idx) => {
+        const selected = Math.abs(opt.value - selectedValue) < 1e-9;
+        const tabIndex = selected || (!hasMatch && idx === 0) ? 0 : -1;
+
+        return (
+          <button
+            key={opt.value}
+            ref={(el) => {
+              buttonRefs.current[idx] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            tabIndex={tabIndex}
+            onClick={() => onChange(opt.value)}
+            onKeyDown={(e) => {
+              let nextIdx = -1;
+              if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                nextIdx = (idx + 1) % options.length;
+              } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                nextIdx = (idx - 1 + options.length) % options.length;
+              }
+              if (nextIdx >= 0) {
+                e.preventDefault();
+                const target = options[nextIdx];
+                if (target) {
+                  onChange(target.value);
+                  buttonRefs.current[nextIdx]?.focus();
+                }
+              }
+            }}
+            className={`whitespace-nowrap rounded-[6px] border px-2 py-1.5 text-center font-mono-num text-[12px] transition-colors ${
+              selected
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]'
+                : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 export function ParameterControls<TParams extends Record<string, number>>({
@@ -107,7 +316,7 @@ export function ParameterControls<TParams extends Record<string, number>>({
         </section>
       )}
 
-      {/* Parameter Sliders */}
+      {/* Parameter Sliders & Discrete Controls */}
       <section
         aria-label="Model parameters"
         className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
@@ -127,30 +336,32 @@ export function ParameterControls<TParams extends Record<string, number>>({
                 const effMax = dyn.max !== undefined ? Math.min(spec.max, dyn.max) : spec.max;
                 const displayScale =
                   spec.displayScale ?? (spec.format === 'percent' ? 100 : 1);
-                const displayValue = Number((rawValue * displayScale).toFixed(spec.precision));
-                const displayMin = Number((effMin * displayScale).toFixed(spec.precision));
-                const displayMax = Number((effMax * displayScale).toFixed(spec.precision));
-                const displayStep = Number((spec.step * displayScale).toFixed(4));
+                const displayValue = formatDisplayValue(rawValue, displayScale, spec.precision);
                 const pct =
                   effMax > effMin
                     ? Math.min(100, Math.max(0, ((rawValue - effMin) / (effMax - effMin)) * 100))
                     : 0;
                 const roleColor = getRoleColor(spec.colorRole);
                 const isHighlighted = activeVarKey === spec.varKey;
+                const hasOptions = Boolean(spec.options && spec.options.length > 0);
 
                 return (
                   <div
                     key={spec.id}
-                    className="flex flex-col gap-1"
+                    className="flex flex-col gap-1.5"
                     onMouseEnter={() => setActiveVarKey(spec.varKey)}
                     onMouseLeave={() => setActiveVarKey(null)}
                     onFocus={() => setActiveVarKey(spec.varKey)}
-                    onBlur={() => setActiveVarKey(null)}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setActiveVarKey(null);
+                      }
+                    }}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <label
-                        htmlFor={`param-${spec.id}`}
-                        className="text-[13px] text-[var(--text-primary)] pb-0.5 transition-colors"
+                        htmlFor={hasOptions ? undefined : `param-${spec.id}`}
+                        className="pb-0.5 text-[13px] text-[var(--text-primary)] transition-colors"
                         style={{
                           borderBottom: `2px solid ${
                             isHighlighted ? roleColor : 'transparent'
@@ -160,67 +371,66 @@ export function ParameterControls<TParams extends Record<string, number>>({
                         {spec.label}
                       </label>
 
-                      <div className="flex items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 py-0.5">
-                        <input
-                          type="number"
-                          aria-label={`${spec.label} numeric value`}
-                          className="no-spin w-16 bg-transparent text-right font-mono-num text-[13px] text-[var(--text-primary)] focus:outline-none"
-                          value={displayValue}
-                          min={displayMin}
-                          max={displayMax}
-                          step={displayStep}
-                          onChange={(e) => {
-                            const num = Number.parseFloat(e.target.value);
-                            if (Number.isFinite(num)) {
-                              const next = Math.min(effMax, Math.max(effMin, num / displayScale));
-                              onChangeParam(spec.id, next);
-                            }
-                          }}
+                      {!hasOptions && (
+                        <ParameterNumberInput
+                          label={spec.label}
+                          unit={spec.unit}
+                          rawValue={rawValue}
+                          displayValue={displayValue}
+                          displayScale={displayScale}
+                          precision={spec.precision}
+                          effMin={effMin}
+                          effMax={effMax}
+                          onCommit={(nextValue) => onChangeParam(spec.id, nextValue)}
                         />
-                        {spec.unit && (
-                          <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                            {spec.unit}
-                          </span>
-                        )}
-                      </div>
+                      )}
                     </div>
 
-                    <input
-                      id={`param-${spec.id}`}
-                      type="range"
-                      className="studio-slider"
-                      min={effMin}
-                      max={effMax}
-                      step={spec.step}
-                      value={Math.min(effMax, Math.max(effMin, rawValue))}
-                      style={
-                        {
-                          '--slider-pct': `${pct}%`,
-                          '--slider-accent': isHighlighted ? roleColor : 'var(--accent-primary)',
-                        } as React.CSSProperties
-                      }
-                      onKeyDown={(e) => {
-                        if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowUp')) {
-                          e.preventDefault();
-                          onChangeParam(
-                            spec.id,
-                            Math.min(effMax, rawValue + spec.step * 10),
-                          );
-                        } else if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowDown')) {
-                          e.preventDefault();
-                          onChangeParam(
-                            spec.id,
-                            Math.max(effMin, rawValue - spec.step * 10),
-                          );
+                    {hasOptions && spec.options ? (
+                      <ParameterSegmentedControl
+                        label={spec.label}
+                        options={spec.options}
+                        selectedValue={rawValue}
+                        onChange={(nextValue) => onChangeParam(spec.id, nextValue)}
+                      />
+                    ) : (
+                      <input
+                        id={`param-${spec.id}`}
+                        type="range"
+                        className="studio-slider"
+                        min={effMin}
+                        max={effMax}
+                        step={spec.step}
+                        value={Math.min(effMax, Math.max(effMin, rawValue))}
+                        style={
+                          {
+                            '--slider-pct': `${pct}%`,
+                            '--slider-accent': isHighlighted ? roleColor : 'var(--accent-primary)',
+                          } as React.CSSProperties
                         }
-                      }}
-                      onChange={(e) => {
-                        const next = Number.parseFloat(e.target.value);
-                        if (Number.isFinite(next)) {
-                          onChangeParam(spec.id, next);
-                        }
-                      }}
-                    />
+                        onKeyDown={(e) => {
+                          if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowUp')) {
+                            e.preventDefault();
+                            onChangeParam(
+                              spec.id,
+                              Math.min(effMax, rawValue + spec.step * 10),
+                            );
+                          } else if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowDown')) {
+                            e.preventDefault();
+                            onChangeParam(
+                              spec.id,
+                              Math.max(effMin, rawValue - spec.step * 10),
+                            );
+                          }
+                        }}
+                        onChange={(e) => {
+                          const next = Number.parseFloat(e.target.value);
+                          if (Number.isFinite(next)) {
+                            onChangeParam(spec.id, next);
+                          }
+                        }}
+                      />
+                    )}
 
                     {dyn.reason && (
                       <p className="text-[11px] text-[var(--semantic-negative)]">

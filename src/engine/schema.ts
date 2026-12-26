@@ -39,6 +39,8 @@ export interface ParameterSpec<TParams extends Record<string, number>> {
   max: number;
   step: number;
   defaultValue: number;
+  /** Optional discrete choices; renders a segmented radio group instead of a slider. */
+  options?: Array<{ value: number; label: string }>;
   dynamicBounds?: (current: TParams) => { min?: number; max?: number; reason?: string };
   group: string;
 }

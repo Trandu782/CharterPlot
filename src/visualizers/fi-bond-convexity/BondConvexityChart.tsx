@@ -7,6 +7,13 @@ import { AxisBottom, AxisLeft } from '@visx/axis';
 import { GridRows, GridColumns } from '@visx/grid';
 import { Group } from '@visx/group';
 import { curveMonotoneX } from '@visx/curve';
+import {
+  ChartCallout,
+  estimateCalloutHeight,
+  estimateCalloutWidth,
+  resolveCalloutPair,
+  type CalloutPoint,
+} from '@/components/charts/ChartCallout';
 import { PlotFrame } from '@/components/charts/PlotFrame';
 import type { VisualizerChartProps } from '@/components/studio/VisualizerWorkspace';
 import type { BondAnalytics, BondParams } from '@/math/fixed-income/bond-pricing';
@@ -33,6 +40,7 @@ export function BondConvexityChart({
   const gapPoints = points.filter(
     (p) => p.ytm >= gapMinYtm - 1e-6 && p.ytm <= gapMaxYtm + 1e-6,
   );
+  const hasShock = Math.abs(params.yieldShockBps) > 0;
 
   return (
     <div>
@@ -58,7 +66,56 @@ export function BondConvexityChart({
           const exactShockY = yScale(computed.exactShockedPrice);
           const tangentShockY = yScale(computed.durationOnlyPrice);
 
-          const labelAlignEnd = shockX > innerWidth * 0.72;
+          const anchorLines = [
+            {
+              text: `y₀ ${(params.ytm * 100).toFixed(2)}%`,
+              fill: 'var(--text-secondary)',
+            },
+          ];
+          const shockLines = [
+            {
+              text: `Exact $${computed.exactShockedPrice.toFixed(2)}`,
+              fill: 'var(--text-primary)',
+            },
+            {
+              text: `+$${computed.convexityDollarGain.toFixed(2)} vs tangent`,
+              fill: 'var(--semantic-positive)',
+            },
+          ];
+
+          const curveSamples: CalloutPoint[] = points
+            .filter((_, idx) => idx % 4 === 0)
+            .map((p) => ({
+              x: xScale(p.ytm),
+              y: yScale(p.exactPrice),
+            }));
+
+          const avoidPoints: CalloutPoint[] = hasShock
+            ? [
+                { x: anchorX, y: anchorY },
+                { x: shockX, y: exactShockY },
+                { x: shockX, y: tangentShockY },
+              ]
+            : [{ x: anchorX, y: anchorY }];
+
+          const { anchorBox, shockBox } = resolveCalloutPair({
+            anchorTarget: { x: anchorX, y: anchorY },
+            anchorSize: {
+              width: estimateCalloutWidth(anchorLines.map((l) => l.text)),
+              height: estimateCalloutHeight(anchorLines.length),
+            },
+            shockTarget: hasShock ? { x: shockX, y: exactShockY } : null,
+            shockSize: hasShock
+              ? {
+                  width: estimateCalloutWidth(shockLines.map((l) => l.text)),
+                  height: estimateCalloutHeight(shockLines.length),
+                }
+              : null,
+            avoidPoints,
+            curveSamples,
+            innerWidth,
+            innerHeight,
+          });
 
           return (
             <Group left={margin.left} top={margin.top}>
@@ -121,8 +178,21 @@ export function BondConvexityChart({
                 strokeWidth={2.6}
               />
 
+              {/* Zero yield vertical marker when negative yields are in view */}
+              {xMin < 0 && xMax > 0 && (
+                <line
+                  x1={xScale(0)}
+                  x2={xScale(0)}
+                  y1={0}
+                  y2={innerHeight}
+                  stroke="var(--text-muted)"
+                  strokeOpacity={0.35}
+                  strokeWidth={1}
+                />
+              )}
+
               {/* Vertical guide at shocked YTM */}
-              {Math.abs(params.yieldShockBps) > 0 && (
+              {hasShock && (
                 <g>
                   <line
                     x1={shockX}
@@ -157,29 +227,6 @@ export function BondConvexityChart({
                     stroke="var(--bg-surface)"
                     strokeWidth={1.5}
                   />
-                  {!isCompact && (
-                    <g
-                      transform={`translate(${labelAlignEnd ? shockX - 10 : shockX + 10}, ${Math.max(16, Math.min(innerHeight - 36, exactShockY - 8))})`}
-                    >
-                      <text
-                        textAnchor={labelAlignEnd ? 'end' : 'start'}
-                        fontSize={11}
-                        fontFamily="var(--font-mono)"
-                        fill="var(--text-primary)"
-                      >
-                        Exact ${computed.exactShockedPrice.toFixed(2)}
-                      </text>
-                      <text
-                        y={14}
-                        textAnchor={labelAlignEnd ? 'end' : 'start'}
-                        fontSize={11}
-                        fontFamily="var(--font-mono)"
-                        fill="var(--semantic-positive)"
-                      >
-                        +{`$${computed.convexityDollarGain.toFixed(2)}`} vs tangent
-                      </text>
-                    </g>
-                  )}
                 </g>
               )}
 
@@ -192,30 +239,23 @@ export function BondConvexityChart({
                 stroke="var(--accent-primary)"
                 strokeWidth={2.5}
               />
-              {!isCompact && (
-                <text
-                  x={anchorX}
-                  y={anchorY - 12}
-                  textAnchor="middle"
-                  fontSize={11}
-                  fontFamily="var(--font-mono)"
-                  fill="var(--text-secondary)"
-                >
-                  y₀ {(params.ytm * 100).toFixed(2)}%
-                </text>
-              )}
 
-              {/* Zero yield vertical marker when negative yields are in view */}
-              {xMin < 0 && xMax > 0 && (
-                <line
-                  x1={xScale(0)}
-                  x2={xScale(0)}
-                  y1={0}
-                  y2={innerHeight}
-                  stroke="var(--text-muted)"
-                  strokeOpacity={0.35}
-                  strokeWidth={1}
-                />
+              {/* Collision-free badge callouts rendered above curves and markers */}
+              {!isCompact && (
+                <>
+                  <ChartCallout
+                    box={anchorBox}
+                    target={{ x: anchorX, y: anchorY }}
+                    lines={anchorLines}
+                  />
+                  {hasShock && shockBox && (
+                    <ChartCallout
+                      box={shockBox}
+                      target={{ x: shockX, y: exactShockY }}
+                      lines={shockLines}
+                    />
+                  )}
+                </>
               )}
 
               <AxisLeft

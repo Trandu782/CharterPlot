@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeBondAnalytics, priceBond } from './bond-pricing';
+import { computeBondAnalytics, normalizeFrequency, priceBond } from './bond-pricing';
 
 describe('bond-pricing golden math', () => {
   it('prices a par bond exactly at par when coupon equals YTM', () => {
@@ -76,5 +76,58 @@ describe('bond-pricing golden math', () => {
   it('supports fractional maturity periods cleanly', () => {
     const pv = priceBond(0.06, 0.06, 2.5, 2, 100);
     expect(pv).toBeCloseTo(100, 6);
+  });
+
+  it('prices quarterly and monthly par bonds exactly at par', () => {
+    expect(priceBond(0.06, 0.06, 5, 4, 100)).toBeCloseTo(100, 6);
+    expect(priceBond(0.048, 0.048, 10, 12, 100)).toBeCloseTo(100, 6);
+    expect(priceBond(0.06, 0.06, 2.25, 4, 100)).toBeCloseTo(100, 6);
+  });
+
+  it('matches analytical vs. finite-difference duration and convexity for quarterly and monthly bonds', () => {
+    for (const frequency of [4, 12]) {
+      const analytics = computeBondAnalytics({
+        couponRate: 0.055,
+        ytm: 0.045,
+        maturityYears: 10,
+        frequency,
+        yieldShockBps: 100,
+        parValue: 100,
+      });
+      expect(Math.abs(analytics.approxModDur - analytics.modifiedDuration)).toBeLessThan(1e-3);
+      expect(Math.abs(analytics.approxConvexity - analytics.convexity)).toBeLessThan(1e-2);
+      expect(analytics.exactShockedPrice).toBeGreaterThanOrEqual(analytics.durationOnlyPrice - 1e-9);
+    }
+  });
+
+  it('matches zero-coupon analytical convexity for quarterly and monthly compounding', () => {
+    for (const frequency of [4, 12]) {
+      const ytm = 0.06;
+      const T = 10;
+      const analytics = computeBondAnalytics({
+        couponRate: 0,
+        ytm,
+        maturityYears: T,
+        frequency,
+        yieldShockBps: 100,
+        parValue: 100,
+      });
+      const gross = 1 + ytm / frequency;
+      const expectedConvexity = (T * (T + 1 / frequency)) / (gross * gross);
+      expect(analytics.macaulayDuration).toBeCloseTo(T, 6);
+      expect(analytics.modifiedDuration).toBeCloseTo(T / gross, 6);
+      expect(analytics.convexity).toBeCloseTo(expectedConvexity, 5);
+    }
+  });
+
+  it('normalizes invalid frequencies to semiannual (2) and rounds positive integers', () => {
+    expect(normalizeFrequency(1)).toBe(1);
+    expect(normalizeFrequency(2)).toBe(2);
+    expect(normalizeFrequency(4)).toBe(4);
+    expect(normalizeFrequency(12)).toBe(12);
+    expect(normalizeFrequency(3.6)).toBe(4);
+    expect(normalizeFrequency(0)).toBe(2);
+    expect(normalizeFrequency(-4)).toBe(2);
+    expect(normalizeFrequency(Number.NaN)).toBe(2);
   });
 });

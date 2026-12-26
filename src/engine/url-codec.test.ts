@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  computeShareHash,
-  decodeParams,
-  encodeParams,
-} from './url-codec';
+import { computeShareHash, decodeParams, encodeParams } from './url-codec';
 import type { ParameterSpec } from './schema';
+import { bondConvexityDefinition } from '@/visualizers/fi-bond-convexity/definition';
+import { DEFAULT_BOND_PARAMS } from '@/math/fixed-income/bond-pricing';
 
 interface SampleParams {
   [key: string]: number;
@@ -83,5 +81,22 @@ describe('url-codec', () => {
     expect(h1).toBe(h2);
     expect(h1).toHaveLength(12);
     expect(h1).toMatch(/^[A-Za-z0-9_-]{12}$/);
+  });
+
+  it('round-trips bond frequency values 1, 2, 4, and 12 cleanly', () => {
+    for (const frequency of [1, 2, 4, 12]) {
+      const input = { ...DEFAULT_BOND_PARAMS, frequency };
+      const encoded = encodeParams(
+        input,
+        bondConvexityDefinition.schemaVersion,
+        bondConvexityDefinition.parameters,
+      );
+      const decoded = decodeParams(
+        encoded,
+        bondConvexityDefinition.schemaVersion,
+        bondConvexityDefinition.parameters,
+      );
+      expect(decoded.frequency).toBe(frequency);
+    }
   });
 });
