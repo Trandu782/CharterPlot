@@ -5,7 +5,7 @@
   container-name: viz-studio;
 }
 
-/* Desktop default: 65% stage / 35% inspector */
+/* Desktop & Laptop (>= 1024px): 65% stage / 35% inspector */
 .viz-studio-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
@@ -23,6 +23,10 @@
 .viz-stage-sticky {
   position: sticky;
   top: 72px;
+  max-height: calc(100vh - 88px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .viz-inspector-column {
@@ -37,15 +41,37 @@
   display: none;
 }
 
-/* Tablet / iPad Split View (768px - 1199px) */
-@media (max-width: 1199px) and (min-width: 768px) {
+/* Medium Laptop (1024px - 1199px): Keep 2-column split with comfortable inspector width */
+@media (max-width: 1199px) and (min-width: 1024px) {
   .viz-studio-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
     gap: 20px;
   }
+}
 
-  .viz-stage-sticky {
-    position: static;
+/* Tablet / Narrow Window (768px - 1023px): Stacked with sticky chart card (KPI scrolls away) */
+@media (max-width: 1023px) and (min-width: 768px) {
+  .viz-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .viz-stage-column {
+    display: contents;
+  }
+
+  .viz-stage-chart-sticky {
+    position: sticky;
+    top: 56px;
+    z-index: 20;
+    box-shadow: 0 10px 22px -12px rgba(31, 27, 22, 0.18);
+  }
+
+  .viz-mobile-chart-box {
+    max-height: 40vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
   }
 
   .viz-inspector-column {
@@ -56,25 +82,29 @@
   }
 }
 
-/* Single-Screen Mobile (< 768px): Sticky top stage + lower sheet tabs */
+/* Single-Screen Mobile (< 768px): Sticky chart card (KPI scrolls away) + lower sheet tabs */
 @media (max-width: 767px) {
   .viz-studio-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
 
-  .viz-stage-sticky {
+  .viz-stage-column {
+    display: contents;
+  }
+
+  .viz-stage-chart-sticky {
     position: sticky;
     top: 56px;
     z-index: 20;
-    background-color: var(--bg-page);
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border-hairline);
+    box-shadow: 0 10px 22px -12px rgba(31, 27, 22, 0.18);
   }
 
   .viz-mobile-chart-box {
-    max-height: none;
-    overflow: visible;
+    max-height: 38vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
   }
 
   .viz-mobile-tabs {

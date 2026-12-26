@@ -1,11 +1,29 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Compass, Layers } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import {
+  FlagshipStudiosSection,
+  type StudioCardMeta,
+} from '@/components/layout/FlagshipStudiosSection';
 import { HomeBondPreview } from '@/components/layout/HomeBondPreview';
-import { VISUALIZER_REGISTRY } from '@/curriculum/registry';
+import { FLAGSHIP_STUDIO_IDS, VISUALIZER_REGISTRY } from '@/curriculum/registry';
 import { LEVEL_1_TOPICS_2027 } from '@/curriculum/taxonomy-2027';
 
 export default function HomePage() {
+  const studioCards: StudioCardMeta[] = VISUALIZER_REGISTRY.map(
+    ({ definition }) => ({
+      id: definition.id,
+      slug: definition.slug,
+      title: definition.title,
+      subtitle: definition.subtitle,
+      level: definition.curriculum.level,
+      volumeNumber: definition.curriculum.volumeNumber,
+      topicSlug: definition.curriculum.topicSlug,
+      topicTitle: definition.curriculum.topicTitle,
+      supportedViews: definition.supportedViews,
+    }),
+  );
+
   return (
     <div className="mx-auto w-full max-w-[1480px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
       {/* Asymmetric Editorial Split Hero */}
@@ -42,70 +60,11 @@ export default function HomePage() {
         <HomeBondPreview />
       </section>
 
-      {/* Flagship MVP Visualizers */}
-      <section className="mt-16 border-t border-[var(--border-hairline)] pt-12">
-        <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="font-display text-[28px] font-normal tracking-[-0.02em] text-[var(--text-primary)]">
-              Flagship Level I studios
-            </h2>
-            <p className="mt-1 text-[14px] text-[var(--text-secondary)]">
-              Three distinct visual paradigms built for 2027 exam intuition. No account required.
-            </p>
-          </div>
-          <Link
-            href="/cfa/level-1"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent-primary)] hover:underline"
-          >
-            View full 10-volume index
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {VISUALIZER_REGISTRY.map(({ definition }, idx) => {
-            const Icon = idx === 0 ? BookOpen : idx === 1 ? Compass : Layers;
-            return (
-              <Link
-                key={definition.id}
-                href={`/cfa/${definition.curriculum.level}/${definition.curriculum.topicSlug}/${definition.slug}`}
-                className="group flex flex-col justify-between rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 transition-colors hover:border-[var(--border-strong)]"
-                style={{ boxShadow: 'var(--shadow-card)' }}
-              >
-                <div>
-                  <div className="mb-4 flex items-center justify-between">
-                    <Icon
-                      className="h-4 w-4 text-[var(--text-muted)]"
-                      strokeWidth={1.5}
-                    />
-                    <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                      Vol. {definition.curriculum.volumeNumber} · {definition.curriculum.topicTitle}
-                    </span>
-                  </div>
-                  <h3 className="font-display text-[21px] font-normal leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
-                    {definition.title}
-                  </h3>
-                  <p className="mt-2 text-[14px] leading-relaxed text-[var(--text-secondary)]">
-                    {definition.subtitle}
-                  </p>
-                </div>
-
-                <div className="mt-6 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3 text-[12px]">
-                  <span className="font-mono-num text-[var(--text-muted)]">
-                    {definition.supportedViews.length > 1
-                      ? '2D bars · Heatmap · 3D'
-                      : 'Interactive 2D curve'}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-medium text-[var(--accent-primary)]">
-                    Launch
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+      {/* Curated Flagship Level I Studios */}
+      <FlagshipStudiosSection
+        studios={studioCards}
+        flagshipIds={FLAGSHIP_STUDIO_IDS}
+      />
 
       {/* 2027 Level I Curriculum Strip */}
       <section className="mt-16 border-t border-[var(--border-hairline)] pt-12">

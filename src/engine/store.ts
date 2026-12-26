@@ -28,7 +28,7 @@ export const useVisualizerUiStore = create<VisualizerUiState>((set) => ({
   formulaMode: 'symbolic',
   activeStepId: null,
   activeOverlays: [],
-  studioPinned: false,
+  studioPinned: true,
   mobileTab: 'controls',
   viewMode: 'primary-2d',
 
@@ -48,7 +48,6 @@ export const useVisualizerUiStore = create<VisualizerUiState>((set) => ({
       formulaMode: 'symbolic',
       activeStepId: null,
       activeOverlays: [],
-      studioPinned: false,
       mobileTab: 'controls',
       viewMode: 'primary-2d',
     }),

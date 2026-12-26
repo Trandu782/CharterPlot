@@ -85,7 +85,19 @@ export function VisualizerWorkspace<
   const [activePresetId, setActivePresetId] = useState<string | null>(
     definition.presets[0]?.id ?? null,
   );
+  const [isStackedViewport, setIsStackedViewport] = useState(false);
   const chartContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setIsStackedViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const viewMode = useVisualizerUiStore((s) => s.viewMode);
   const setViewMode = useVisualizerUiStore((s) => s.setViewMode);
@@ -256,7 +268,7 @@ export function VisualizerWorkspace<
           <button
             type="button"
             onClick={() => setStudioPinned(!studioPinned)}
-            className="hidden h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] xl:inline-flex"
+            className="hidden h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] lg:inline-flex"
             aria-pressed={studioPinned}
           >
             {studioPinned ? (
@@ -287,7 +299,9 @@ export function VisualizerWorkspace<
           <KpiStrip kpis={definition.kpis} computed={computed} />
 
           <div
-            className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5"
+            className={`viz-stage-chart-card rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5 ${
+              studioPinned ? 'viz-stage-chart-sticky' : ''
+            }`}
             style={{ boxShadow: 'var(--shadow-card)' }}
           >
             {definition.supportedViews.length > 1 && (
@@ -327,7 +341,7 @@ export function VisualizerWorkspace<
                 viewMode={effectiveViewMode}
                 activeOverlays={activeOverlays}
                 onChangeParams={handleChangeParams}
-                height={400}
+                height={isStackedViewport ? 310 : 400}
               />
             </div>
           </div>

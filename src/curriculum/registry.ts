@@ -95,6 +95,19 @@ export interface RegisteredVisualizer {
   ChartComponent: ComponentType<VisualizerChartProps<any, any>>;
 }
 
+/**
+ * Curated 6 flagship Level I studios showcased by default on the home page,
+ * spanning all six active volumes and 2D curve, heatmap, and 3D surface paradigms.
+ */
+export const FLAGSHIP_STUDIO_IDS = [
+  'fi-bond-convexity',
+  'pm-two-asset-cal',
+  'eq-two-stage-dcf',
+  'qm-simulation-lab',
+  'ec-fiscal-multiplier-dynamics',
+  'cf-mm-static-tradeoff-structure',
+] as const;
+
 export const VISUALIZER_REGISTRY: RegisteredVisualizer[] = [
   {
     definition: returnCompoundingDefinition,

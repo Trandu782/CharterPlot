@@ -183,14 +183,17 @@ function ParameterSegmentedControl({
 }: ParameterSegmentedControlProps) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const hasMatch = options.some((opt) => Math.abs(opt.value - selectedValue) < 1e-9);
+  const useTwoColumnGrid =
+    options.length >= 4 && options.some((opt) => opt.label.length > 10);
+  const columnCount = useTwoColumnGrid ? 2 : Math.min(options.length, 4);
 
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className="grid grid-cols-4 gap-1 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-1"
+      className="grid gap-1 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-1"
       style={{
-        gridTemplateColumns: `repeat(${Math.min(options.length, 4)}, minmax(0, 1fr))`,
+        gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
       }}
     >
       {options.map((opt, idx) => {
@@ -224,7 +227,7 @@ function ParameterSegmentedControl({
                 }
               }
             }}
-            className={`whitespace-nowrap rounded-[6px] border px-2 py-1.5 text-center font-mono-num text-[12px] transition-colors ${
+            className={`min-w-0 rounded-[6px] border px-2 py-1.5 text-center font-mono-num text-[12px] leading-tight transition-colors ${
               selected
                 ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]'
                 : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
