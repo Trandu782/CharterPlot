@@ -6,6 +6,13 @@ import { scaleBand, scaleLinear } from '@visx/scale';
 import { AxisBottom, AxisLeft } from '@visx/axis';
 import { GridRows } from '@visx/grid';
 import { Group } from '@visx/group';
+import {
+  ChartCalloutLayer,
+  closestPointOnBox,
+  resolveCalloutLayout,
+  type CalloutBox,
+  type CalloutRequest,
+} from '@/components/charts/ChartCallout';
 import { PlotFrame } from '@/components/charts/PlotFrame';
 import { Heatmap2D } from '@/components/charts/Heatmap2D';
 import type { VisualizerChartProps } from '@/components/studio/VisualizerWorkspace';
@@ -94,9 +101,60 @@ export function TwoStageDcfChart({
             padding: 0.28,
           });
           const yScale = scaleLinear<number>({
-            domain: [0, maxPv * 1.18],
+            domain: [0, maxPv * 1.24],
             range: [innerHeight, 0],
             nice: true,
+          });
+
+          const barBoxes: CalloutBox[] = [];
+          const calloutRequests: CalloutRequest[] = [];
+
+          for (const bar of bars) {
+            const bx = xScale(bar.label) ?? 0;
+            const bw = xScale.bandwidth();
+            const by = yScale(bar.presentValue);
+            const bh = Math.max(0, innerHeight - by);
+            const isTerminal = bar.kind === 'terminal';
+
+            barBoxes.push({ x: bx, y: by, width: bw, height: bh });
+
+            if (!isCompact || isTerminal || bars.length <= 6) {
+              calloutRequests.push({
+                id: bar.label,
+                target: { x: bx + bw / 2, y: by },
+                lines: [
+                  {
+                    text: `$${bar.presentValue.toFixed(1)}`,
+                    fill: isTerminal ? 'var(--series-secondary)' : 'var(--text-secondary)',
+                  },
+                ],
+                preferredPlacements: ['above', 'below'],
+                priority: isTerminal ? 10 : 1,
+                fontSize: 11,
+                lineHeight: 13,
+                padX: 5,
+                padY: 3,
+                gapX: 0,
+                gapY: 6,
+              });
+            }
+          }
+
+          const callouts = resolveCalloutLayout({
+            requests: calloutRequests,
+            avoidBoxes: barBoxes,
+            innerWidth,
+            innerHeight,
+            boxMargin: 4,
+            edgePad: 6,
+          }).map((c) => {
+            const edge = closestPointOnBox(c.box, c.target);
+            const displaced =
+              Math.abs(edge.x - c.target.x) > 4 || Math.abs(edge.y - c.target.y) > 12;
+            return {
+              ...c,
+              showLeader: displaced,
+            };
           });
 
           return (
@@ -109,39 +167,27 @@ export function TwoStageDcfChart({
                 numTicks={isCompact ? 4 : 5}
               />
 
-              {bars.map((bar) => {
-                const bx = xScale(bar.label) ?? 0;
-                const bw = xScale.bandwidth();
-                const by = yScale(bar.presentValue);
-                const bh = Math.max(0, innerHeight - by);
+              {bars.map((bar, idx) => {
+                const rect = barBoxes[idx];
+                if (!rect) return null;
                 const isTerminal = bar.kind === 'terminal';
 
                 return (
-                  <g key={bar.label}>
-                    <rect
-                      x={bx}
-                      y={by}
-                      width={bw}
-                      height={bh}
-                      rx={4}
-                      fill={isTerminal ? 'var(--series-secondary)' : 'var(--accent-primary)'}
-                      fillOpacity={isTerminal ? 0.92 : 0.85}
-                    />
-                    {(!isCompact || isTerminal || bars.length <= 6) && (
-                      <text
-                        x={bx + bw / 2}
-                        y={Math.max(12, by - 6)}
-                        textAnchor="middle"
-                        fontSize={11}
-                        fontFamily="var(--font-mono)"
-                        fill={isTerminal ? 'var(--series-secondary)' : 'var(--text-secondary)'}
-                      >
-                        ${bar.presentValue.toFixed(1)}
-                      </text>
-                    )}
-                  </g>
+                  <rect
+                    key={bar.label}
+                    x={rect.x}
+                    y={rect.y}
+                    width={rect.width}
+                    height={rect.height}
+                    rx={4}
+                    fill={isTerminal ? 'var(--series-secondary)' : 'var(--accent-primary)'}
+                    fillOpacity={isTerminal ? 0.92 : 0.85}
+                  />
                 );
               })}
+
+              {/* Collision-free value pills rendered above bars */}
+              <ChartCalloutLayer callouts={callouts} />
 
               <AxisLeft
                 scale={yScale}

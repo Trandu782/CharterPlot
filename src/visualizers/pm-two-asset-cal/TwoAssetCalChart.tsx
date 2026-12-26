@@ -6,6 +6,11 @@ import { LinePath } from '@visx/shape';
 import { AxisBottom, AxisLeft } from '@visx/axis';
 import { GridRows, GridColumns } from '@visx/grid';
 import { Group } from '@visx/group';
+import {
+  ChartCalloutLayer,
+  resolveCalloutLayout,
+  type CalloutPoint,
+} from '@/components/charts/ChartCallout';
 import { PlotFrame } from '@/components/charts/PlotFrame';
 import type { VisualizerChartProps } from '@/components/studio/VisualizerWorkspace';
 import type { TwoAssetModel, TwoAssetParams } from '@/math/portfolio/two-asset-frontier';
@@ -44,9 +49,142 @@ export function TwoAssetCalChart({
           const selY = yScale(computed.selected.expectedReturn);
           const linX = xScale(linearVolAtSelected);
 
+          const asset1Pt: CalloutPoint = {
+            x: xScale(computed.asset1Point.volatility),
+            y: yScale(computed.asset1Point.expectedReturn),
+          };
+          const asset2Pt: CalloutPoint = {
+            x: xScale(computed.asset2Point.volatility),
+            y: yScale(computed.asset2Point.expectedReturn),
+          };
+          const rfPt: CalloutPoint = {
+            x: xScale(0),
+            y: yScale(params.riskFreeRate),
+          };
+          const mvpPt: CalloutPoint = {
+            x: xScale(computed.mvp.volatility),
+            y: yScale(computed.mvp.expectedReturn),
+          };
+          const tangencyPt: CalloutPoint = {
+            x: xScale(computed.tangency.volatility),
+            y: yScale(computed.tangency.expectedReturn),
+          };
+          const optimalPt: CalloutPoint = {
+            x: xScale(computed.optimalComplete.volatility),
+            y: yScale(computed.optimalComplete.expectedReturn),
+          };
+
           const indVisible = computed.indifferencePoints.filter(
             (pt) => pt.expectedReturn <= computed.maxPlotReturn * 1.05,
           );
+          const calVisible = computed.calPoints.filter(
+            (pt) => pt.expectedReturn <= computed.maxPlotReturn * 1.15,
+          );
+
+          const curveSamples: CalloutPoint[] = [
+            ...efficientPoints
+              .filter((_, i) => i % 4 === 0)
+              .map((p) => ({ x: xScale(p.volatility), y: yScale(p.expectedReturn) })),
+            ...calVisible
+              .filter((_, i) => i % 4 === 0)
+              .map((p) => ({ x: xScale(p.volatility), y: yScale(p.expectedReturn) })),
+          ];
+
+          const avoidPoints: CalloutPoint[] = [
+            asset1Pt,
+            asset2Pt,
+            rfPt,
+            mvpPt,
+            tangencyPt,
+            optimalPt,
+            { x: selX, y: selY },
+          ];
+
+          const callouts = resolveCalloutLayout({
+            requests: [
+              {
+                id: 'optimal',
+                target: optimalPt,
+                lines: [{ text: 'C*', fill: 'var(--text-primary)' }],
+                preferredPlacements: ['above', 'top-left', 'top-right', 'below'],
+                priority: 6,
+                padX: 7,
+                padY: 3,
+                lineHeight: 13,
+                gapX: 12,
+                gapY: 12,
+              },
+              {
+                id: 'tangency',
+                target: tangencyPt,
+                lines: [{ text: 'P*', fill: 'var(--series-secondary)' }],
+                preferredPlacements: ['top-left', 'above', 'bottom-right', 'top-right'],
+                priority: 5,
+                padX: 7,
+                padY: 3,
+                lineHeight: 13,
+                gapX: 12,
+                gapY: 12,
+              },
+              {
+                id: 'mvp',
+                target: mvpPt,
+                lines: [{ text: 'MVP', fill: 'var(--accent-primary)' }],
+                preferredPlacements:
+                  computed.mvp.volatility < 0.025
+                    ? ['right', 'top-right', 'bottom-right']
+                    : ['left', 'bottom-left', 'top-left'],
+                priority: 4,
+                padX: 7,
+                padY: 3,
+                lineHeight: 13,
+                gapX: 12,
+                gapY: 12,
+              },
+              {
+                id: 'rf',
+                target: rfPt,
+                lines: [{ text: 'R_f', fill: 'var(--series-secondary)' }],
+                preferredPlacements: ['right', 'top-right', 'bottom-right'],
+                priority: 3,
+                padX: 7,
+                padY: 3,
+                lineHeight: 13,
+                gapX: 12,
+                gapY: 10,
+              },
+              {
+                id: 'asset-1',
+                target: asset1Pt,
+                lines: [{ text: 'Asset 1', fill: 'var(--text-secondary)' }],
+                preferredPlacements: ['right', 'top-right', 'bottom-right', 'left'],
+                priority: 2,
+                padX: 7,
+                padY: 3,
+                lineHeight: 13,
+                gapX: 12,
+                gapY: 10,
+              },
+              {
+                id: 'asset-2',
+                target: asset2Pt,
+                lines: [{ text: 'Asset 2', fill: 'var(--text-secondary)' }],
+                preferredPlacements: ['bottom-right', 'right', 'below', 'bottom-left'],
+                priority: 1,
+                padX: 7,
+                padY: 3,
+                lineHeight: 13,
+                gapX: 12,
+                gapY: 10,
+              },
+            ],
+            avoidPoints,
+            curveSamples,
+            innerWidth,
+            innerHeight,
+            boxMargin: 6,
+            edgePad: 8,
+          });
 
           return (
             <Group left={margin.left} top={margin.top}>
@@ -115,9 +253,7 @@ export function TwoAssetCalChart({
 
               {/* Capital Allocation Line (CAL) */}
               <LinePath
-                data={computed.calPoints.filter(
-                  (pt) => pt.expectedReturn <= computed.maxPlotReturn * 1.15,
-                )}
+                data={calVisible}
                 x={(d) => xScale(d.volatility)}
                 y={(d) => yScale(d.expectedReturn)}
                 stroke="var(--series-secondary)"
@@ -137,132 +273,59 @@ export function TwoAssetCalChart({
 
               {/* Individual assets 1 & 2 */}
               <circle
-                cx={xScale(computed.asset1Point.volatility)}
-                cy={yScale(computed.asset1Point.expectedReturn)}
+                cx={asset1Pt.x}
+                cy={asset1Pt.y}
                 r={4}
                 fill="var(--bg-surface)"
                 stroke="var(--text-secondary)"
                 strokeWidth={1.8}
               />
               <circle
-                cx={xScale(computed.asset2Point.volatility)}
-                cy={yScale(computed.asset2Point.expectedReturn)}
+                cx={asset2Pt.x}
+                cy={asset2Pt.y}
                 r={4}
                 fill="var(--bg-surface)"
                 stroke="var(--text-secondary)"
                 strokeWidth={1.8}
               />
-              {!isCompact && (
-                <>
-                  <text
-                    x={xScale(computed.asset1Point.volatility) + 8}
-                    y={yScale(computed.asset1Point.expectedReturn) + 4}
-                    fontSize={11}
-                    fontFamily="var(--font-mono)"
-                    fill="var(--text-muted)"
-                  >
-                    Asset 1
-                  </text>
-                  <text
-                    x={xScale(computed.asset2Point.volatility) + 8}
-                    y={yScale(computed.asset2Point.expectedReturn) + 12}
-                    fontSize={11}
-                    fontFamily="var(--font-mono)"
-                    fill="var(--text-muted)"
-                  >
-                    Asset 2
-                  </text>
-                </>
-              )}
 
               {/* Risk-free intercept */}
               <circle
-                cx={xScale(0)}
-                cy={yScale(params.riskFreeRate)}
+                cx={rfPt.x}
+                cy={rfPt.y}
                 r={4}
                 fill="var(--series-secondary)"
               />
-              {!isCompact && (
-                <text
-                  x={xScale(0) + 8}
-                  y={yScale(params.riskFreeRate) + 4}
-                  fontSize={11}
-                  fontFamily="var(--font-mono)"
-                  fill="var(--series-secondary)"
-                >
-                  R_f
-                </text>
-              )}
 
               {/* Minimum Variance Portfolio (MVP) */}
               <circle
-                cx={xScale(computed.mvp.volatility)}
-                cy={yScale(computed.mvp.expectedReturn)}
+                cx={mvpPt.x}
+                cy={mvpPt.y}
                 r={5}
                 fill="var(--bg-surface)"
                 stroke="var(--accent-primary)"
                 strokeWidth={2.2}
               />
-              {!isCompact && (
-                <text
-                  x={
-                    computed.mvp.volatility < 0.025
-                      ? xScale(computed.mvp.volatility) + 10
-                      : xScale(computed.mvp.volatility) - 8
-                  }
-                  y={yScale(computed.mvp.expectedReturn) + 16}
-                  textAnchor={computed.mvp.volatility < 0.025 ? 'start' : 'end'}
-                  fontSize={11}
-                  fontFamily="var(--font-mono)"
-                  fill="var(--accent-primary)"
-                >
-                  MVP
-                </text>
-              )}
 
               {/* Tangency Portfolio (P*) */}
               <circle
-                cx={xScale(computed.tangency.volatility)}
-                cy={yScale(computed.tangency.expectedReturn)}
+                cx={tangencyPt.x}
+                cy={tangencyPt.y}
                 r={5.5}
                 fill="var(--series-secondary)"
                 stroke="var(--bg-surface)"
                 strokeWidth={1.6}
               />
-              {!isCompact && (
-                <text
-                  x={xScale(computed.tangency.volatility) - 8}
-                  y={yScale(computed.tangency.expectedReturn) - 10}
-                  textAnchor="end"
-                  fontSize={11}
-                  fontFamily="var(--font-mono)"
-                  fill="var(--series-secondary)"
-                >
-                  P*
-                </text>
-              )}
 
               {/* Optimal Complete Portfolio (C*) */}
               <circle
-                cx={xScale(computed.optimalComplete.volatility)}
-                cy={yScale(computed.optimalComplete.expectedReturn)}
+                cx={optimalPt.x}
+                cy={optimalPt.y}
                 r={5.5}
                 fill="var(--text-primary)"
                 stroke="var(--bg-surface)"
                 strokeWidth={1.6}
               />
-              {!isCompact && (
-                <text
-                  x={xScale(computed.optimalComplete.volatility)}
-                  y={yScale(computed.optimalComplete.expectedReturn) - 12}
-                  textAnchor="middle"
-                  fontSize={11}
-                  fontFamily="var(--font-mono)"
-                  fill="var(--text-primary)"
-                >
-                  C*
-                </text>
-              )}
 
               {/* Selected weight w1 marker */}
               <circle
@@ -273,6 +336,9 @@ export function TwoAssetCalChart({
                 stroke="var(--bg-surface)"
                 strokeWidth={1.6}
               />
+
+              {/* Collision-free badge callouts rendered above curves and markers */}
+              {!isCompact && <ChartCalloutLayer callouts={callouts} />}
 
               <AxisLeft
                 scale={yScale}
