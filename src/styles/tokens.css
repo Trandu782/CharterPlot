@@ -45,10 +45,13 @@
   --dur-med: 200ms;
   --dur-slow: 360ms;
 
-  /* Font fallbacks mapped to next/font variables in layout.tsx */
-  --font-display: var(--font-newsreader), Georgia, 'Times New Roman', serif;
-  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  /* Font families (loaded via Google Fonts stylesheet in layout.tsx) */
+  --font-newsreader: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-instrument-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-ibm-plex-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-newsreader);
+  --font-sans: var(--font-instrument-sans);
+  --font-mono: var(--font-ibm-plex-mono);
 
   color-scheme: light;
 }
