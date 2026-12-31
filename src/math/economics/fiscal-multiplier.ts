@@ -113,6 +113,8 @@ export function computeBalancedBudgetImpact(
   };
 }
 
+let cachedFiscalGrid: { size: number; grid: FiscalMultiplierGrid2D } | null = null;
+
 /**
  * Builds a deterministic 2D sensitivity grid of k_G(c, t) = 1 / [1 - c(1 - t)]
  * across c in [0.10, 0.95] (x-axis) and t in [0.00, 0.60] (y-axis).
@@ -121,6 +123,9 @@ export function computeFiscalMultiplierHeatmap(
   gridSize = 25,
 ): FiscalMultiplierGrid2D {
   const size = Math.max(2, Math.round(sanitizeFinite(gridSize, 25)));
+  if (cachedFiscalGrid && cachedFiscalGrid.size === size) {
+    return cachedFiscalGrid.grid;
+  }
   const xValues: number[] = [];
   const yValues: number[] = [];
 
@@ -147,7 +152,7 @@ export function computeFiscalMultiplierHeatmap(
     values.push(row);
   }
 
-  return {
+  const grid: FiscalMultiplierGrid2D = {
     xValues,
     yValues,
     values,
@@ -156,6 +161,8 @@ export function computeFiscalMultiplierHeatmap(
       ? Math.min(HEATMAP_CLAMP_MAX, maxVal)
       : HEATMAP_CLAMP_MAX,
   };
+  cachedFiscalGrid = { size, grid };
+  return grid;
 }
 
 /**

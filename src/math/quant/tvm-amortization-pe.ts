@@ -250,6 +250,8 @@ export function computeZeroCouponImpliedRate(
   return Math.pow(fv / pv, 1 / years) - 1;
 }
 
+let cachedPeGrid: { key: string; grid: TvmSensitivityGrid2D } | null = null;
+
 /**
  * Generates the (r, g) sensitivity grid for Forward Justified P/E.
  * Cells where r - g < PE_MIN_SPREAD are marked null (hatched forbidden region).
@@ -260,6 +262,10 @@ export function computePeHeatmapGrid(
 ): TvmSensitivityGrid2D {
   const payout = Math.max(0, Math.min(1, sanitizeFinite(payoutRatioInput, DEFAULT_TVM_AMORTIZATION_PE_PARAMS.payoutRatio)));
   const n = Math.max(8, Math.round(gridSize));
+  const cacheKey = `${payout}|${n}`;
+  if (cachedPeGrid && cachedPeGrid.key === cacheKey) {
+    return cachedPeGrid.grid;
+  }
 
   const rMin = 0.04;
   const rMax = 0.18;
@@ -298,13 +304,15 @@ export function computePeHeatmapGrid(
   // Cap color scale ramp cleanly so the asymptotic spike doesn't crush mid-range contrast
   const clampedMaxVal = Math.max(minVal + 5, Math.min(60, payout / 0.01));
 
-  return {
+  const grid: TvmSensitivityGrid2D = {
     xValues,
     yValues,
     values,
     minVal,
     clampedMaxVal,
   };
+  cachedPeGrid = { key: cacheKey, grid };
+  return grid;
 }
 
 /**

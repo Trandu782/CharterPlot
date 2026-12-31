@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
 import type { FormulaSpec } from '@/engine/schema';
 import { useVisualizerUiStore } from '@/engine/store';
@@ -10,6 +10,14 @@ interface LinkedFormulaProps<TParams extends Record<string, number>, TComputed> 
   params: TParams;
   computed: TComputed;
 }
+
+interface RenderedFormulaItem<TParams extends Record<string, number>, TComputed> {
+  formula: FormulaSpec<TParams, TComputed>;
+  latex: string;
+  markup: { __html: string };
+}
+
+const LIVE_VALUES_THROTTLE_MS = 64;
 
 function renderSafeKatex(latex: string): string {
   try {
@@ -24,7 +32,7 @@ function renderSafeKatex(latex: string): string {
   }
 }
 
-export function LinkedFormula<TParams extends Record<string, number>, TComputed>({
+function LinkedFormulaInner<TParams extends Record<string, number>, TComputed>({
   formulas,
   params,
   computed,
@@ -34,37 +42,140 @@ export function LinkedFormula<TParams extends Record<string, number>, TComputed>
   const formulaMode = useVisualizerUiStore((s) => s.formulaMode);
   const setFormulaMode = useVisualizerUiStore((s) => s.setFormulaMode);
   const containerRef = useRef<HTMLDivElement>(null);
+  const varSpansRef = useRef<HTMLElement[]>([]);
 
-  const renderedItems = useMemo(() => {
+  // Pre-compute symbolic KaTeX once per visualizer — never re-parsed during slider drags
+  const symbolicItems = useMemo<Array<RenderedFormulaItem<TParams, TComputed>>>(() => {
     return formulas.map((formula) => ({
       formula,
-      html: renderSafeKatex(
-        formulaMode === 'symbolic'
-          ? formula.symbolicLatex
-          : formula.substitutedLatex(params, computed),
-      ),
+      latex: formula.symbolicLatex,
+      markup: { __html: renderSafeKatex(formula.symbolicLatex) },
     }));
-  }, [formulas, formulaMode, params, computed]);
+  }, [formulas]);
 
-  // Apply data-role & data-highlighted directly on DOM spans (zero KaTeX re-parse on hover)
+  // Throttle live-value updates during rapid slider drags (no-op in symbolic mode)
+  const [throttledSnapshot, setThrottledSnapshot] = useState(() => ({ params, computed }));
+  const latestSnapshotRef = useRef({ params, computed });
+  latestSnapshotRef.current = { params, computed };
+  const lastUpdateTimeRef = useRef(0);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (formulaMode !== 'values') {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      return;
+    }
+
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const elapsed = now - lastUpdateTimeRef.current;
+
+    if (elapsed >= LIVE_VALUES_THROTTLE_MS) {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      lastUpdateTimeRef.current = now;
+      setThrottledSnapshot({ params, computed });
+    } else if (timerRef.current === null) {
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        lastUpdateTimeRef.current =
+          typeof performance !== 'undefined' ? performance.now() : Date.now();
+        setThrottledSnapshot(latestSnapshotRef.current);
+      }, LIVE_VALUES_THROTTLE_MS - elapsed);
+    }
+  }, [formulaMode, params, computed]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Cache per-formula substituted HTML so unchanged formulas skip KaTeX parsing
+  const valuesCacheRef = useRef<
+    Map<string, { latex: string; markup: { __html: string } }>
+  >(new Map());
+  const prevValuesItemsRef = useRef<Array<RenderedFormulaItem<TParams, TComputed>> | null>(
+    null,
+  );
+
+  const valuesItems = useMemo<Array<RenderedFormulaItem<TParams, TComputed>> | null>(() => {
+    if (formulaMode !== 'values') return null;
+
+    const cache = valuesCacheRef.current;
+    const prev = prevValuesItemsRef.current;
+    let allIdentical = prev !== null && prev.length === formulas.length;
+
+    const next = formulas.map((formula, idx) => {
+      const latex = formula.substitutedLatex(
+        throttledSnapshot.params,
+        throttledSnapshot.computed,
+      );
+      const cached = cache.get(formula.id);
+      let markup: { __html: string };
+      if (cached && cached.latex === latex) {
+        markup = cached.markup;
+      } else {
+        markup = { __html: renderSafeKatex(latex) };
+        cache.set(formula.id, { latex, markup });
+      }
+      if (allIdentical && (!prev || prev[idx]?.formula !== formula || prev[idx]?.latex !== latex)) {
+        allIdentical = false;
+      }
+      return { formula, latex, markup };
+    });
+
+    if (allIdentical && prev) {
+      return prev;
+    }
+    prevValuesItemsRef.current = next;
+    return next;
+  }, [formulaMode, formulas, throttledSnapshot]);
+
+  const renderedItems = formulaMode === 'symbolic' ? symbolicItems : (valuesItems ?? symbolicItems);
+
+  const roleMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const f of formulas) {
+      for (const v of f.linkedVars) {
+        map.set(v.varKey, v.colorRole ?? 'accent');
+      }
+    }
+    return map;
+  }, [formulas]);
+
+  // Query [data-var] spans and stamp data-role only when rendered HTML actually changes
   useEffect(() => {
     const root = containerRef.current;
     if (!root) return;
 
-    const roleMap = new Map<string, string>();
-    for (const f of formulas) {
-      for (const v of f.linkedVars) {
-        roleMap.set(v.varKey, v.colorRole ?? 'accent');
-      }
-    }
-
-    const spans = root.querySelectorAll<HTMLElement>('[data-var]');
-    spans.forEach((span) => {
+    const spans = Array.from(root.querySelectorAll<HTMLElement>('[data-var]'));
+    varSpansRef.current = spans;
+    const currentActive = useVisualizerUiStore.getState().activeVarKey;
+    for (const span of spans) {
       const varKey = span.getAttribute('data-var') ?? '';
       span.setAttribute('data-role', roleMap.get(varKey) ?? 'accent');
-      span.setAttribute('data-highlighted', varKey === activeVarKey ? 'true' : 'false');
-    });
-  }, [activeVarKey, renderedItems, formulas]);
+      span.setAttribute('data-highlighted', varKey === currentActive ? 'true' : 'false');
+    }
+  }, [renderedItems, roleMap]);
+
+  // Update data-highlighted directly on cached spans on hover (zero querySelectorAll)
+  useEffect(() => {
+    for (const span of varSpansRef.current) {
+      const varKey = span.getAttribute('data-var') ?? '';
+      const next = varKey === activeVarKey ? 'true' : 'false';
+      if (span.getAttribute('data-highlighted') !== next) {
+        span.setAttribute('data-highlighted', next);
+      }
+    }
+  }, [activeVarKey]);
 
   // Event delegation for bidirectional hover between equation symbols & sliders
   useEffect(() => {
@@ -137,7 +248,7 @@ export function LinkedFormula<TParams extends Record<string, number>, TComputed>
       </div>
 
       <div ref={containerRef} className="katex-linked-formula flex flex-col gap-3">
-        {renderedItems.map(({ formula, html }) => (
+        {renderedItems.map(({ formula, markup }) => (
           <div
             key={formula.id}
             className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-3"
@@ -145,7 +256,7 @@ export function LinkedFormula<TParams extends Record<string, number>, TComputed>
             <div className="mb-1 text-[12px] text-[var(--text-muted)]">{formula.title}</div>
             <div
               className="overflow-x-auto tabular-nums"
-              dangerouslySetInnerHTML={{ __html: html }}
+              dangerouslySetInnerHTML={markup}
             />
           </div>
         ))}
@@ -186,3 +297,7 @@ export function LinkedFormula<TParams extends Record<string, number>, TComputed>
     </section>
   );
 }
+
+export const LinkedFormula = React.memo(
+  LinkedFormulaInner,
+) as typeof LinkedFormulaInner;

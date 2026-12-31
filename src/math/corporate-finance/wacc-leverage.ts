@@ -367,6 +367,8 @@ export function computeFinancialLeveragePoint(
   };
 }
 
+let cachedRoeHeatmapGrid: { key: string; grid: RoeHeatmapGrid2D } | null = null;
+
 /**
  * Builds a deterministic 2D sensitivity grid of pre-tax ROE over
  * salesShock in [-0.50, +0.50] (x-axis) and debtWeight in [0.00, 0.85] (y-axis).
@@ -401,6 +403,10 @@ export function computeRoeHeatmapGrid(
     MIN_DEBT_COST,
     MAX_DEBT_COST,
   );
+  const cacheKey = `${ol}|${sales0}|${tc0}|${rd}|${cols}|${rows}`;
+  if (cachedRoeHeatmapGrid && cachedRoeHeatmapGrid.key === cacheKey) {
+    return cachedRoeHeatmapGrid.grid;
+  }
 
   const xValues: number[] = [];
   const yValues: number[] = [];
@@ -443,13 +449,15 @@ export function computeRoeHeatmapGrid(
     ? Math.min(HEATMAP_CLAMP_MAX, Math.max(minVal + 0.1, rawMax))
     : HEATMAP_CLAMP_MAX;
 
-  return {
+  const grid: RoeHeatmapGrid2D = {
     xValues,
     yValues,
     values,
     minVal,
     clampedMaxVal,
   };
+  cachedRoeHeatmapGrid = { key: cacheKey, grid };
+  return grid;
 }
 
 /**

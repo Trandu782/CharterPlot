@@ -424,6 +424,8 @@ export function solveNash2x2(payoffs: Nash2x2Payoffs): Nash2x2Result {
   };
 }
 
+let cachedCournotGrid: { key: string; grid: CournotProfitGrid } | null = null;
+
 /**
  * Builds a 2D sensitivity grid of Firm 1 profit pi_1(q1, q2) = (a - b*(q1 + q2) - MC)*q1
  * over q1, q2 in [0, Q_C]. Any cell where market price P = a - b*(q1 + q2) <= 0 is set to null.
@@ -434,6 +436,10 @@ export function computeCournotProfitGrid(
 ): CournotProfitGrid {
   const { a, b, mc } = sanitizeCournotParams(params);
   const size = Math.max(5, Math.min(80, Math.round(finiteOr(gridSize, 35))));
+  const cacheKey = `${a}|${b}|${mc}|${size}`;
+  if (cachedCournotGrid && cachedCournotGrid.key === cacheKey) {
+    return cachedCournotGrid.grid;
+  }
   const competitiveQty = (a - mc) / b;
   const chokeQty = a / b;
 
@@ -474,7 +480,7 @@ export function computeCournotProfitGrid(
   }
   const clampedMaxVal = maxVal > minVal + EPS ? maxVal : minVal + 1;
 
-  return {
+  const grid: CournotProfitGrid = {
     xValues,
     yValues,
     values,
@@ -484,6 +490,8 @@ export function computeCournotProfitGrid(
     chokeQty,
     competitiveQty,
   };
+  cachedCournotGrid = { key: cacheKey, grid };
+  return grid;
 }
 
 export function computeCournotOligopoly(

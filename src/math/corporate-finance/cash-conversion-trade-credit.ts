@@ -210,6 +210,8 @@ export function computeEarCurve(
   return points;
 }
 
+const earHeatmapCache = new Map<string, EarSensitivityGrid2D>();
+
 /**
  * Deterministic 2D sensitivity grid of EAR(discountRate, netCreditDays)
  * for x = discountRate in [0.0025, 0.05] and y = netCreditDays in [5, 80].
@@ -223,6 +225,9 @@ export function computeEarHeatmap(
   const yearDays = normalizeDaysInYear(daysInYear);
   const cols = Math.max(2, Math.round(sanitizeFinite(discountSteps, 20)));
   const rows = Math.max(2, Math.round(sanitizeFinite(daySteps, 25)));
+  const cacheKey = `${yearDays}|${cols}|${rows}`;
+  const cached = earHeatmapCache.get(cacheKey);
+  if (cached) return cached;
 
   const xValues: number[] = [];
   for (let i = 0; i < cols; i++) {
@@ -255,7 +260,7 @@ export function computeEarHeatmap(
     values.push(row);
   }
 
-  return {
+  const result: EarSensitivityGrid2D = {
     xValues,
     yValues,
     values,
@@ -264,6 +269,11 @@ export function computeEarHeatmap(
       ? Math.min(HEATMAP_EAR_CLAMP_MAX, maxVal)
       : HEATMAP_EAR_CLAMP_MAX,
   };
+  if (earHeatmapCache.size >= 16) {
+    earHeatmapCache.clear();
+  }
+  earHeatmapCache.set(cacheKey, result);
+  return result;
 }
 
 /**

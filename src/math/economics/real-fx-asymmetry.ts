@@ -132,6 +132,8 @@ export function invertBidOffer(bid: number, offer: number): InvertedBidOffer {
   };
 }
 
+let cachedRealFxGrid: { key: string; grid: SensitivityGrid2D } | null = null;
+
 /**
  * 2D sensitivity grid of exact real exchange rate change %ΔR_{d/f}
  * across nominal spot change (%ΔS_{d/f}, x-axis) and
@@ -149,6 +151,10 @@ export function computeRealFxHeatmap(
     5,
     Math.min(61, Math.round(finiteOr(gridSize, DEFAULT_HEATMAP_SIZE))),
   );
+  const cacheKey = `${safeDomestic}|${n}`;
+  if (cachedRealFxGrid && cachedRealFxGrid.key === cacheKey) {
+    return cachedRealFxGrid.grid;
+  }
 
   const xValues = Array.from(
     { length: n },
@@ -190,13 +196,15 @@ export function computeRealFxHeatmap(
     maxVal = 0.5;
   }
 
-  return {
+  const grid: SensitivityGrid2D = {
     xValues,
     yValues,
     values,
     minVal,
     clampedMaxVal: maxVal,
   };
+  cachedRealFxGrid = { key: cacheKey, grid };
+  return grid;
 }
 
 export function computeRealFxAsymmetry(

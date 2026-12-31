@@ -615,10 +615,9 @@ export function ChartCallout({
         rx={6}
         ry={6}
         fill="var(--bg-surface)"
-        fillOpacity={0.94}
+        fillOpacity={0.95}
         stroke={stroke}
         strokeWidth={1}
-        style={{ filter: 'drop-shadow(0 1px 2px rgba(31, 27, 22, 0.08))' }}
       />
       {lines.map((line, idx) => (
         <text

@@ -567,6 +567,8 @@ export function computeCmbsPoolSummary(
   };
 }
 
+let cachedMbsDscrGrid: { key: string; grid: MbsSensitivityGrid } | null = null;
+
 /**
  * Generate a 2D sensitivity grid compatible with Heatmap2D:
  * - In underwriting mode (mode === 1): LTV across (Property Value x Loan Amount)
@@ -584,6 +586,10 @@ export function computeMbsDscrGrid(
   if (mode === 1) {
     const pv = Math.max(50, finiteOr(params.propertyValue, DEFAULT_MBS_POOL_DSCR_PARAMS.propertyValue));
     const loan = Math.max(25, finiteOr(params.loanAmount, DEFAULT_MBS_POOL_DSCR_PARAMS.loanAmount));
+    const cacheKey = `ltv|${pv}|${loan}|${safeCols}|${safeRows}`;
+    if (cachedMbsDscrGrid && cachedMbsDscrGrid.key === cacheKey) {
+      return cachedMbsDscrGrid.grid;
+    }
     const xMin = Math.max(50, pv * 0.5);
     const xMax = Math.max(xMin + 100, pv * 1.5);
     const yMin = Math.max(25, loan * 0.45);
@@ -607,7 +613,7 @@ export function computeMbsDscrGrid(
 
     const safeMin = Number.isFinite(minVal) ? Math.max(0, minVal) : 0;
     const safeMax = Number.isFinite(maxVal) ? Math.max(safeMin + 0.1, Math.min(maxVal, 1.5)) : 1.5;
-    return {
+    const grid: MbsSensitivityGrid = {
       xValues,
       yValues,
       values,
@@ -615,6 +621,8 @@ export function computeMbsDscrGrid(
       clampedMaxVal: safeMax,
       kind: 'ltv',
     };
+    cachedMbsDscrGrid = { key: cacheKey, grid };
+    return grid;
   }
 
   // CMBS DSC across (NOI x Annual Debt Service)
@@ -624,6 +632,10 @@ export function computeMbsDscrGrid(
   const ds = Math.max(10, finiteOr(params.annualDebtService, DEFAULT_MBS_POOL_DSCR_PARAMS.annualDebtService));
   const currentNoi = rent - opEx - reserves;
   const anchorNoi = currentNoi > 10 ? currentNoi : ds * 1.3;
+  const cacheKey = `dsc|${anchorNoi}|${ds}|${safeCols}|${safeRows}`;
+  if (cachedMbsDscrGrid && cachedMbsDscrGrid.key === cacheKey) {
+    return cachedMbsDscrGrid.grid;
+  }
 
   const xMin = Math.max(10, anchorNoi * 0.45);
   const xMax = Math.max(xMin + 50, anchorNoi * 1.55);
@@ -648,7 +660,7 @@ export function computeMbsDscrGrid(
 
   const safeMin = Number.isFinite(minVal) ? Math.max(0, minVal) : 0;
   const safeMax = Number.isFinite(maxVal) ? Math.max(safeMin + 0.25, Math.min(maxVal, 3.0)) : 3.0;
-  return {
+  const grid: MbsSensitivityGrid = {
     xValues,
     yValues,
     values,
@@ -656,6 +668,8 @@ export function computeMbsDscrGrid(
     clampedMaxVal: safeMax,
     kind: 'dsc',
   };
+  cachedMbsDscrGrid = { key: cacheKey, grid };
+  return grid;
 }
 
 /**

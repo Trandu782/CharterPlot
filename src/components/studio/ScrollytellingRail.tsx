@@ -10,7 +10,7 @@ interface ScrollytellingRailProps<TParams extends Record<string, number>> {
   onLoadStepParams: (step: StoryStepSpec<TParams>) => void;
 }
 
-export function ScrollytellingRail<TParams extends Record<string, number>>({
+function ScrollytellingRailInner<TParams extends Record<string, number>>({
   steps,
   onLoadStepParams,
 }: ScrollytellingRailProps<TParams>) {
@@ -112,3 +112,7 @@ export function ScrollytellingRail<TParams extends Record<string, number>>({
     </section>
   );
 }
+
+export const ScrollytellingRail = React.memo(
+  ScrollytellingRailInner,
+) as typeof ScrollytellingRailInner;

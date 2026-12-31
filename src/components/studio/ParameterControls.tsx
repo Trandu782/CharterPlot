@@ -11,6 +11,7 @@ interface ParameterControlsProps<TParams extends Record<string, number>> {
   params: TParams;
   activePresetId: string | null;
   onChangeParam: (id: keyof TParams & string, value: number) => void;
+  onFlushParamUpdates?: () => void;
   onSelectPreset: (preset: PresetSpec<TParams>) => void;
   onReset: () => void;
 }
@@ -241,17 +242,21 @@ function ParameterSegmentedControl({
   );
 }
 
-export function ParameterControls<TParams extends Record<string, number>>({
+function ParameterControlsInner<TParams extends Record<string, number>>({
   parameters,
   presets,
   params,
   activePresetId,
   onChangeParam,
+  onFlushParamUpdates,
   onSelectPreset,
   onReset,
 }: ParameterControlsProps<TParams>) {
   const activeVarKey = useVisualizerUiStore((s) => s.activeVarKey);
   const setActiveVarKey = useVisualizerUiStore((s) => s.setActiveVarKey);
+  const [dragOverride, setDragOverride] = useState<{ id: string; value: number } | null>(
+    null,
+  );
 
   const groups = useMemo(() => {
     const map = new Map<string, Array<ParameterSpec<TParams>>>();
@@ -280,7 +285,10 @@ export function ParameterControls<TParams extends Record<string, number>>({
             </h2>
             <button
               type="button"
-              onClick={onReset}
+              onClick={() => {
+                setDragOverride(null);
+                onReset();
+              }}
               className="inline-flex items-center gap-1.5 rounded-[6px] px-2 py-1 text-[12px] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
             >
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -294,7 +302,10 @@ export function ParameterControls<TParams extends Record<string, number>>({
                 <button
                   key={preset.id}
                   type="button"
-                  onClick={() => onSelectPreset(preset)}
+                  onClick={() => {
+                    setDragOverride(null);
+                    onSelectPreset(preset);
+                  }}
                   className={`flex items-center justify-between gap-2 rounded-[8px] border px-3 py-2 text-left transition-colors ${
                     selected
                       ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
@@ -333,7 +344,10 @@ export function ParameterControls<TParams extends Record<string, number>>({
               </div>
 
               {groupSpecs.map((spec) => {
-                const rawValue = params[spec.id] ?? spec.defaultValue;
+                const rawValue =
+                  dragOverride && dragOverride.id === spec.id
+                    ? dragOverride.value
+                    : (params[spec.id] ?? spec.defaultValue);
                 const dyn = spec.dynamicBounds ? spec.dynamicBounds(params) : {};
                 const effMin = dyn.min !== undefined ? Math.max(spec.min, dyn.min) : spec.min;
                 const effMax = dyn.max !== undefined ? Math.min(spec.max, dyn.max) : spec.max;
@@ -384,7 +398,11 @@ export function ParameterControls<TParams extends Record<string, number>>({
                           precision={spec.precision}
                           effMin={effMin}
                           effMax={effMax}
-                          onCommit={(nextValue) => onChangeParam(spec.id, nextValue)}
+                          onCommit={(nextValue) => {
+                            setDragOverride(null);
+                            onChangeParam(spec.id, nextValue);
+                            onFlushParamUpdates?.();
+                          }}
                         />
                       )}
                     </div>
@@ -394,7 +412,11 @@ export function ParameterControls<TParams extends Record<string, number>>({
                         label={spec.label}
                         options={spec.options}
                         selectedValue={rawValue}
-                        onChange={(nextValue) => onChangeParam(spec.id, nextValue)}
+                        onChange={(nextValue) => {
+                          setDragOverride(null);
+                          onChangeParam(spec.id, nextValue);
+                          onFlushParamUpdates?.();
+                        }}
                       />
                     ) : (
                       <input
@@ -414,23 +436,46 @@ export function ParameterControls<TParams extends Record<string, number>>({
                         onKeyDown={(e) => {
                           if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowUp')) {
                             e.preventDefault();
+                            setDragOverride(null);
                             onChangeParam(
                               spec.id,
                               Math.min(effMax, rawValue + spec.step * 10),
                             );
+                            onFlushParamUpdates?.();
                           } else if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowDown')) {
                             e.preventDefault();
+                            setDragOverride(null);
                             onChangeParam(
                               spec.id,
                               Math.max(effMin, rawValue - spec.step * 10),
                             );
+                            onFlushParamUpdates?.();
                           }
                         }}
                         onChange={(e) => {
                           const next = Number.parseFloat(e.target.value);
                           if (Number.isFinite(next)) {
+                            setDragOverride({ id: spec.id, value: next });
                             onChangeParam(spec.id, next);
                           }
+                        }}
+                        onPointerUp={() => {
+                          if (dragOverride && dragOverride.id === spec.id) {
+                            setDragOverride(null);
+                          }
+                          onFlushParamUpdates?.();
+                        }}
+                        onTouchEnd={() => {
+                          if (dragOverride && dragOverride.id === spec.id) {
+                            setDragOverride(null);
+                          }
+                          onFlushParamUpdates?.();
+                        }}
+                        onBlur={() => {
+                          if (dragOverride && dragOverride.id === spec.id) {
+                            setDragOverride(null);
+                          }
+                          onFlushParamUpdates?.();
                         }}
                       />
                     )}
@@ -450,3 +495,7 @@ export function ParameterControls<TParams extends Record<string, number>>({
     </div>
   );
 }
+
+export const ParameterControls = React.memo(
+  ParameterControlsInner,
+) as typeof ParameterControlsInner;

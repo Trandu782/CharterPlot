@@ -128,6 +128,8 @@ function evaluatePoint(
   };
 }
 
+let cachedCipGrid: { key: string; grid: SensitivityGrid2D } | null = null;
+
 /**
  * Builds a deterministic 2D sensitivity grid of exact CIP forward points across
  * interest-rate differential (r_f - r_d) in [-0.10, +0.10] (x-axis, holding r_d fixed)
@@ -149,6 +151,10 @@ export function computeCipPointsHeatmap(
     MAX_RATE,
   );
   const pipScale = sanitizePipScale(params.pipScale);
+  const cacheKey = `${spotRate}|${domesticRate}|${pipScale}|${size}`;
+  if (cachedCipGrid && cachedCipGrid.key === cacheKey) {
+    return cachedCipGrid.grid;
+  }
 
   const xValues: number[] = [];
   const yValues: number[] = [];
@@ -177,13 +183,15 @@ export function computeCipPointsHeatmap(
     values.push(row);
   }
 
-  return {
+  const grid: SensitivityGrid2D = {
     xValues,
     yValues,
     values,
     minVal: Number.isFinite(minVal) ? minVal : -100,
     clampedMaxVal: Number.isFinite(maxVal) ? maxVal : 100,
   };
+  cachedCipGrid = { key: cacheKey, grid };
+  return grid;
 }
 
 /**

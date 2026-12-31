@@ -440,6 +440,8 @@ export function computeBoulderDiscreteSchedule(selectedDebtInput: number): Bould
   };
 }
 
+let cachedMmSurfaceGrid: { key: string; grid: MmValueSurfaceGrid } | null = null;
+
 /**
  * Computes a 2D sensitivity grid of levered firm value V_L(D, t) over:
  * - xValues: Debt issued D in [0, V_U(no-tax)]
@@ -456,6 +458,10 @@ export function computeMmValueSurfaceGrid(
   const maxDebtX = core.vuNoTax;
   const maxTaxY = 0.5;
   const applyDistress = core.viewRegime === 0 || core.viewRegime === 3;
+  const cacheKey = `${core.preTaxCashFlow}|${core.unleveredCost}|${core.distressScale}|${core.distressConvexity}|${applyDistress ? 1 : 0}|${size}`;
+  if (cachedMmSurfaceGrid && cachedMmSurfaceGrid.key === cacheKey) {
+    return cachedMmSurfaceGrid.grid;
+  }
 
   const xValues: number[] = Array.from(
     { length: size },
@@ -507,7 +513,7 @@ export function computeMmValueSurfaceGrid(
   }
   const clampedMaxVal = maxVal > minVal + EPS ? maxVal : minVal + 1;
 
-  return {
+  const grid: MmValueSurfaceGrid = {
     xValues,
     yValues,
     values,
@@ -516,6 +522,8 @@ export function computeMmValueSurfaceGrid(
     maxVal,
     insolventCellCount,
   };
+  cachedMmSurfaceGrid = { key: cacheKey, grid };
+  return grid;
 }
 
 export function computeMmStaticTradeoff(

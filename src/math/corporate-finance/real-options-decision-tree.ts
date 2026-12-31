@@ -372,6 +372,8 @@ export function solveOptionValueFromBridge(
   return withOpt - withoutOpt + cost;
 }
 
+let cachedRealOptionsNpvGrid: { key: string; grid: RealOptionsNpvGrid } | null = null;
+
 /**
  * Evaluates Project NPV (with real options) across the 2D sensitivity surface
  * (probSuccess in [0, 1], discountRate in [0, 0.35]).
@@ -383,6 +385,16 @@ export function computeRealOptionsNpvGrid(
   const clean = sanitizeInputs(params);
   const n = Math.max(2, Math.min(80, Math.round(sanitizeFinite(gridSize, 30))));
 
+  const expectedStage2Cond =
+    clean.probAltGivenFail * clean.stage2AltCashFlow +
+    clean.probSaleGivenFail * clean.stage2SaleCashFlow +
+    clean.probAbandonGivenFail * clean.stage2ResidualCashFlow;
+
+  const cacheKey = `${clean.initialOutlay}|${clean.optionCost}|${clean.stage1SuccessCashFlow}|${clean.stage1ContinueCashFlow}|${expectedStage2Cond}|${n}`;
+  if (cachedRealOptionsNpvGrid && cachedRealOptionsNpvGrid.key === cacheKey) {
+    return cachedRealOptionsNpvGrid.grid;
+  }
+
   const xValues: number[] = [];
   const yValues: number[] = [];
 
@@ -390,11 +402,6 @@ export function computeRealOptionsNpvGrid(
     xValues.push(i / (n - 1)); // probSuccess in [0, 1]
     yValues.push((0.35 * i) / (n - 1)); // discountRate in [0, 0.35]
   }
-
-  const expectedStage2Cond =
-    clean.probAltGivenFail * clean.stage2AltCashFlow +
-    clean.probSaleGivenFail * clean.stage2SaleCashFlow +
-    clean.probAbandonGivenFail * clean.stage2ResidualCashFlow;
 
   const values: Array<Array<number | null>> = [];
   let minVal = Number.POSITIVE_INFINITY;
@@ -432,7 +439,7 @@ export function computeRealOptionsNpvGrid(
     maxVal = minVal + 1;
   }
 
-  return {
+  const grid: RealOptionsNpvGrid = {
     xValues,
     yValues,
     values,
@@ -440,6 +447,8 @@ export function computeRealOptionsNpvGrid(
     clampedMaxVal: maxVal,
     maxVal,
   };
+  cachedRealOptionsNpvGrid = { key: cacheKey, grid };
+  return grid;
 }
 
 export function computeRealOptionsDecisionTree(

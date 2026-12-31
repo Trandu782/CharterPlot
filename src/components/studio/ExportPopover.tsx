@@ -25,19 +25,19 @@ interface ExportPopoverProps {
   schemaVersion: number;
   title: string;
   subtitle: string;
-  params: Record<string, number>;
-  encodedQuery: string;
+  getParams: () => Record<string, number>;
+  getEncodedQuery: () => string;
   chartContainerRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function ExportPopover({
+function ExportPopoverInner({
   visualizerId,
   slug,
   schemaVersion,
   title,
   subtitle,
-  params,
-  encodedQuery,
+  getParams,
+  getEncodedQuery,
   chartContainerRef,
 }: ExportPopoverProps) {
   const [open, setOpen] = useState(false);
@@ -63,7 +63,7 @@ export function ExportPopover({
 
   const getShareUrl = () => {
     if (typeof window === 'undefined') return '';
-    return `${window.location.origin}${window.location.pathname}?p=${encodedQuery}`;
+    return `${window.location.origin}${window.location.pathname}?p=${getEncodedQuery()}`;
   };
 
   const handleCopyUrl = async () => {
@@ -77,7 +77,7 @@ export function ExportPopover({
 
   const handleCopyEmbed = async () => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const snippet = `<iframe src="${origin}/embed/${slug}?p=${encodedQuery}&theme=light" width="100%" height="460" style="border:1px solid #e5dfd3;border-radius:12px;" title="${title}"></iframe>`;
+    const snippet = `<iframe src="${origin}/embed/${slug}?p=${getEncodedQuery()}&theme=light" width="100%" height="460" style="border:1px solid #e5dfd3;border-radius:12px;" title="${title}"></iframe>`;
     try {
       await navigator.clipboard.writeText(snippet);
       showStatus('Embed iframe copied');
@@ -112,6 +112,7 @@ export function ExportPopover({
   const handleCreatePermalink = async () => {
     setBusy(true);
     try {
+      const params = getParams();
       const blob = await renderChartToPngBlob(chartContainerRef.current, {
         title,
         subtitle,
@@ -157,7 +158,7 @@ export function ExportPopover({
         visualizerId,
         schemaVersion,
         title: `${title} snapshot`,
-        params,
+        params: getParams(),
       });
       showStatus(
         saved.source === 'cloud'
@@ -259,3 +260,5 @@ export function ExportPopover({
     </div>
   );
 }
+
+export const ExportPopover = React.memo(ExportPopoverInner);

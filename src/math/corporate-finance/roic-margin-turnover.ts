@@ -178,6 +178,8 @@ export function computeIsoRoicCurve(
   return points;
 }
 
+let cachedRoicGrid: { key: string; grid: RoicValueSpreadGrid2D } | null = null;
+
 /**
  * Generates a SensitivityGrid2D-compatible grid of Value Spread (Margin * Turnover - hurdleRate)
  * over Capital Turnover (x-axis) and After-Tax Operating Margin (y-axis).
@@ -196,6 +198,10 @@ export function computeValueSpreadGrid(
   const safeXMax = clamp(sanitizeFinite(xMax, BASE_X_MAX), 1.0, HARD_X_MAX);
   const safeYMax = clamp(sanitizeFinite(yMax, BASE_Y_MAX), 0.1, HARD_Y_MAX);
   const size = Math.max(2, Math.round(sanitizeFinite(gridSize, 28)));
+  const cacheKey = `${safeHurdle}|${safeXMax}|${safeYMax}|${size}`;
+  if (cachedRoicGrid && cachedRoicGrid.key === cacheKey) {
+    return cachedRoicGrid.grid;
+  }
 
   const xValues: number[] = [];
   const yValues: number[] = [];
@@ -229,13 +235,15 @@ export function computeValueSpreadGrid(
     Math.min(HEATMAP_SPREAD_CAP, safeMax),
   );
 
-  return {
+  const grid: RoicValueSpreadGrid2D = {
     xValues,
     yValues,
     values,
     minVal: safeMin,
     clampedMaxVal,
   };
+  cachedRoicGrid = { key: cacheKey, grid };
+  return grid;
 }
 
 /**

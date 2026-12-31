@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Pin, PinOff } from 'lucide-react';
 import {
@@ -87,6 +87,10 @@ export function VisualizerWorkspace<
   );
   const [isStackedViewport, setIsStackedViewport] = useState(false);
   const chartContainerRef = useRef<HTMLDivElement>(null);
+  const paramsRef = useRef<TParams>(params);
+  paramsRef.current = params;
+  const pendingPartialRef = useRef<Partial<TParams> | null>(null);
+  const rafIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -117,57 +121,135 @@ export function VisualizerWorkspace<
     }
   }, [definition.id, definition.curriculum, embedMode, resetForVisualizer]);
 
-  // Debounced URL query sync (zero server round-trip)
-  const encodedQuery = useMemo(
-    () => encodeParams(params, definition.schemaVersion, definition.parameters),
-    [params, definition.schemaVersion, definition.parameters],
-  );
-
+  // Debounced URL query sync (zero server round-trip; encodeParams runs off the hot render path)
   useEffect(() => {
     if (embedMode || typeof window === 'undefined') return;
     const handle = window.setTimeout(() => {
+      const encoded = encodeParams(
+        params,
+        definition.schemaVersion,
+        definition.parameters,
+      );
       const url = new URL(window.location.href);
-      url.searchParams.set('p', encodedQuery);
+      url.searchParams.set('p', encoded);
       window.history.replaceState(null, '', url.toString());
     }, 180);
     return () => window.clearTimeout(handle);
-  }, [encodedQuery, embedMode]);
+  }, [params, definition.schemaVersion, definition.parameters, embedMode]);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, []);
 
   const computed = useMemo(() => definition.compute(params), [definition, params]);
 
-  const handleChangeParam = (id: keyof TParams & string, value: number) => {
-    setActivePresetId(null);
+  const flushPendingParams = useCallback(() => {
+    if (rafIdRef.current !== null && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    const pending = pendingPartialRef.current;
+    if (!pending) return;
+    pendingPartialRef.current = null;
     setParams((prev) =>
-      canonicalizeParams({ ...prev, [id]: value } as TParams, definition.parameters),
+      canonicalizeParams({ ...prev, ...pending } as TParams, definition.parameters),
     );
-  };
+  }, [definition.parameters]);
 
-  const handleChangeParams = (partial: Partial<TParams>) => {
-    setActivePresetId(null);
-    setParams((prev) =>
-      canonicalizeParams({ ...prev, ...partial } as TParams, definition.parameters),
-    );
-  };
+  const cancelPendingParams = useCallback(() => {
+    if (rafIdRef.current !== null && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    pendingPartialRef.current = null;
+  }, []);
 
-  const handleSelectPreset = (preset: PresetSpec<TParams>) => {
-    setActivePresetId(preset.id);
-    setParams(
-      canonicalizeParams({ ...defaults, ...preset.params } as TParams, definition.parameters),
-    );
-  };
+  const schedulePendingFlush = useCallback(() => {
+    if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+      flushPendingParams();
+      return;
+    }
+    if (rafIdRef.current === null) {
+      rafIdRef.current = window.requestAnimationFrame(() => {
+        rafIdRef.current = null;
+        const pending = pendingPartialRef.current;
+        if (!pending) return;
+        pendingPartialRef.current = null;
+        setParams((prev) =>
+          canonicalizeParams({ ...prev, ...pending } as TParams, definition.parameters),
+        );
+      });
+    }
+  }, [definition.parameters, flushPendingParams]);
 
-  const handleLoadStepParams = (step: StoryStepSpec<TParams>) => {
-    if (!step.params) return;
-    setActivePresetId(null);
-    setParams((prev) =>
-      canonicalizeParams({ ...prev, ...step.params } as TParams, definition.parameters),
-    );
-  };
+  const handleChangeParam = useCallback(
+    (id: keyof TParams & string, value: number) => {
+      setActivePresetId((prev) => (prev === null ? prev : null));
+      pendingPartialRef.current = {
+        ...(pendingPartialRef.current ?? {}),
+        [id]: value,
+      } as Partial<TParams>;
+      schedulePendingFlush();
+    },
+    [schedulePendingFlush],
+  );
 
-  const handleReset = () => {
+  const handleChangeParams = useCallback(
+    (partial: Partial<TParams>) => {
+      setActivePresetId((prev) => (prev === null ? prev : null));
+      pendingPartialRef.current = {
+        ...(pendingPartialRef.current ?? {}),
+        ...partial,
+      };
+      schedulePendingFlush();
+    },
+    [schedulePendingFlush],
+  );
+
+  const handleSelectPreset = useCallback(
+    (preset: PresetSpec<TParams>) => {
+      cancelPendingParams();
+      setActivePresetId(preset.id);
+      setParams(
+        canonicalizeParams({ ...defaults, ...preset.params } as TParams, definition.parameters),
+      );
+    },
+    [cancelPendingParams, defaults, definition.parameters],
+  );
+
+  const handleLoadStepParams = useCallback(
+    (step: StoryStepSpec<TParams>) => {
+      if (!step.params) return;
+      cancelPendingParams();
+      setActivePresetId(null);
+      setParams((prev) =>
+        canonicalizeParams({ ...prev, ...step.params } as TParams, definition.parameters),
+      );
+    },
+    [cancelPendingParams, definition.parameters],
+  );
+
+  const handleReset = useCallback(() => {
+    cancelPendingParams();
     setActivePresetId(definition.presets[0]?.id ?? null);
     setParams(defaults);
-  };
+  }, [cancelPendingParams, defaults, definition.presets]);
+
+  const getParams = useCallback(() => paramsRef.current, []);
+  const getEncodedQuery = useCallback(
+    () =>
+      encodeParams(
+        paramsRef.current,
+        definition.schemaVersion,
+        definition.parameters,
+      ),
+    [definition.schemaVersion, definition.parameters],
+  );
 
   const effectiveViewMode = definition.supportedViews.includes(viewMode)
     ? viewMode
@@ -219,7 +301,7 @@ export function VisualizerWorkspace<
         <div className="mt-3 flex items-center justify-between border-t border-[var(--border-hairline)] pt-2 text-[11px] text-[var(--text-muted)]">
           <span className="font-mono-num">CharterPlot · 2027 Level I</span>
           <Link
-            href={`/cfa/${definition.curriculum.level}/${definition.curriculum.topicSlug}/${definition.slug}?p=${encodedQuery}`}
+            href={`/cfa/${definition.curriculum.level}/${definition.curriculum.topicSlug}/${definition.slug}?p=${encodeParams(params, definition.schemaVersion, definition.parameters)}`}
             target="_blank"
             className="text-[var(--accent-primary)] hover:underline"
           >
@@ -285,8 +367,8 @@ export function VisualizerWorkspace<
             schemaVersion={definition.schemaVersion}
             title={definition.title}
             subtitle={`${definition.curriculum.topicTitle} · 2027 Level I`}
-            params={params}
-            encodedQuery={encodedQuery}
+            getParams={getParams}
+            getEncodedQuery={getEncodedQuery}
             chartContainerRef={chartContainerRef}
           />
         </div>
@@ -384,6 +466,7 @@ export function VisualizerWorkspace<
               params={params}
               activePresetId={activePresetId}
               onChangeParam={handleChangeParam}
+              onFlushParamUpdates={flushPendingParams}
               onSelectPreset={handleSelectPreset}
               onReset={handleReset}
             />

@@ -8,7 +8,7 @@ interface KpiStripProps<TComputed> {
   computed: TComputed;
 }
 
-export function KpiStrip<TComputed>({ kpis, computed }: KpiStripProps<TComputed>) {
+function KpiStripInner<TComputed>({ kpis, computed }: KpiStripProps<TComputed>) {
   return (
     <div
       className={`grid gap-3 ${
@@ -55,3 +55,5 @@ export function KpiStrip<TComputed>({ kpis, computed }: KpiStripProps<TComputed>
     </div>
   );
 }
+
+export const KpiStrip = React.memo(KpiStripInner) as typeof KpiStripInner;
