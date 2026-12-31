@@ -87,6 +87,30 @@ describe('curriculum registry and taxonomy-2027 integrity', () => {
     }
   });
 
+  it('keeps Volume 4 (financial-statement-analysis) registry and taxonomy strictly in sync with all 12 live visualizers', () => {
+    const fsaRegistry = getVisualizersForTopic('level-1', 'financial-statement-analysis');
+    const fsaTopic = LEVEL_1_TOPICS_2027.find((t) => t.slug === 'financial-statement-analysis');
+
+    expect(fsaTopic).toBeDefined();
+    expect(fsaRegistry).toHaveLength(12);
+    expect(fsaTopic!.modules).toHaveLength(12);
+
+    const registrySlugs = new Set(fsaRegistry.map((e) => e.definition.slug));
+    const taxonomySlugs = new Set<string>();
+
+    for (const mod of fsaTopic!.modules) {
+      expect(mod.status).toBe('live');
+      expect(mod.visualizerSlug).toBeDefined();
+      expect(registrySlugs.has(mod.visualizerSlug!)).toBe(true);
+      taxonomySlugs.add(mod.visualizerSlug!);
+    }
+
+    expect(taxonomySlugs.size).toBe(12);
+    for (const slug of registrySlugs) {
+      expect(taxonomySlugs.has(slug)).toBe(true);
+    }
+  });
+
   it('keeps Volume 6 (fixed-income) registry and taxonomy strictly in sync with all 12 live visualizers', () => {
     const fiRegistry = getVisualizersForTopic('level-1', 'fixed-income');
     const fiTopic = LEVEL_1_TOPICS_2027.find((t) => t.slug === 'fixed-income');

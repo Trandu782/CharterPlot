@@ -64,6 +64,26 @@ import {
   type OptionBoundsSurfaceGrid,
 } from '../derivatives/option-bounds-time-value';
 import {
+  computeDupontRoeGrid,
+  type DupontRoeGrid,
+  type DupontRoeParams,
+} from '../fsa/dupont-roe-decomposition';
+import {
+  computeInflationElasticityGrid,
+  type InflationElasticityGrid,
+  type InflationElasticityParams,
+} from '../fsa/inflation-elasticity-margins';
+import {
+  computeLeaseSensitivityGrid,
+  type LeaseAccountingParams,
+  type LeaseSensitivityGrid,
+} from '../fsa/lease-accounting-ifrs-gaap';
+import {
+  computeProformaFcffGrid,
+  type ProformaFcffGrid,
+  type ProformaModelParams,
+} from '../fsa/proforma-model-fcff';
+import {
   computeDcfSensitivityGrid,
   type DcfParams,
   type DcfSensitivityGrid,
@@ -187,6 +207,30 @@ export type SurfaceWorkerRequest =
       requestId: number;
       params: OnePeriodBinomialParams;
       gridSize?: number;
+    }
+  | {
+      kind: 'fsa-lease-grid';
+      requestId: number;
+      params: LeaseAccountingParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'fsa-dupont-grid';
+      requestId: number;
+      params: DupontRoeParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'fsa-proforma-grid';
+      requestId: number;
+      params: ProformaModelParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'fsa-inflation-grid';
+      requestId: number;
+      params: InflationElasticityParams;
+      gridSize?: number;
     };
 
 export type SurfaceWorkerResponse =
@@ -206,7 +250,11 @@ export type SurfaceWorkerResponse =
   | { kind: 'dv-fra-convexity-grid'; requestId: number; grid: FraConvexityGrid }
   | { kind: 'dv-swap-mtm-grid'; requestId: number; grid: SwapMtmGrid }
   | { kind: 'dv-option-bounds-grid'; requestId: number; grid: OptionBoundsSurfaceGrid }
-  | { kind: 'dv-binomial-grid'; requestId: number; grid: BinomialSensitivityGrid };
+  | { kind: 'dv-binomial-grid'; requestId: number; grid: BinomialSensitivityGrid }
+  | { kind: 'fsa-lease-grid'; requestId: number; grid: LeaseSensitivityGrid }
+  | { kind: 'fsa-dupont-grid'; requestId: number; grid: DupontRoeGrid }
+  | { kind: 'fsa-proforma-grid'; requestId: number; grid: ProformaFcffGrid }
+  | { kind: 'fsa-inflation-grid'; requestId: number; grid: InflationElasticityGrid };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -358,6 +406,42 @@ ctx.onmessage = (event: MessageEvent<SurfaceWorkerRequest>) => {
       const grid = computeBinomialGrid(msg.params, msg.gridSize ?? 26);
       ctx.postMessage({
         kind: 'dv-binomial-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'fsa-lease-grid': {
+      const grid = computeLeaseSensitivityGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'fsa-lease-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'fsa-dupont-grid': {
+      const grid = computeDupontRoeGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'fsa-dupont-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'fsa-proforma-grid': {
+      const grid = computeProformaFcffGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'fsa-proforma-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'fsa-inflation-grid': {
+      const grid = computeInflationElasticityGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'fsa-inflation-grid',
         requestId: msg.requestId,
         grid,
       } satisfies SurfaceWorkerResponse);

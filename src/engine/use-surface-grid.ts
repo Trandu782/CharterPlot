@@ -53,6 +53,22 @@ import type {
   OptionBoundsParams,
   OptionBoundsSurfaceGrid,
 } from '@/math/derivatives/option-bounds-time-value';
+import type {
+  DupontRoeGrid,
+  DupontRoeParams,
+} from '@/math/fsa/dupont-roe-decomposition';
+import type {
+  InflationElasticityGrid,
+  InflationElasticityParams,
+} from '@/math/fsa/inflation-elasticity-margins';
+import type {
+  LeaseAccountingParams,
+  LeaseSensitivityGrid,
+} from '@/math/fsa/lease-accounting-ifrs-gaap';
+import type {
+  ProformaFcffGrid,
+  ProformaModelParams,
+} from '@/math/fsa/proforma-model-fcff';
 import {
   computeDcfSensitivityGrid,
   type DcfParams,
@@ -500,6 +516,90 @@ export function useBinomialGrid(
     fallback,
     (requestId) => ({
       kind: 'dv-binomial-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useFsaLeaseGrid(
+  params: LeaseAccountingParams,
+  fallback: LeaseSensitivityGrid,
+  enabled: boolean,
+  gridSize = 26,
+): LeaseSensitivityGrid {
+  const depsKey = `${params.perspectiveMode}|${params.annualPayment}|${params.discountRate}|${params.leaseTerm}|${params.lessorCarryingValue}|${params.assetFairValue}|${gridSize}`;
+
+  return useWorkerGrid<LeaseSensitivityGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'fsa-lease-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useFsaDupontGrid(
+  params: DupontRoeParams,
+  fallback: DupontRoeGrid,
+  enabled: boolean,
+  gridSize = 26,
+): DupontRoeGrid {
+  const depsKey = `${params.depth}|${params.taxBurden}|${params.interestBurden}|${params.ebitMargin}|${params.assetTurnover}|${params.financialLeverage}|${params.comparisonPreset}|${gridSize}`;
+
+  return useWorkerGrid<DupontRoeGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'fsa-dupont-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useFsaProformaGrid(
+  params: ProformaModelParams,
+  fallback: ProformaFcffGrid,
+  enabled: boolean,
+  gridSize = 26,
+): ProformaFcffGrid {
+  const depsKey = `${params.mode}|${params.scenarioPreset}|${params.volumeGrowth}|${params.priceMixGrowth}|${params.annualGmShiftBps}|${params.dohAnnualChange}|${params.capexPctSales}|${params.daPctPriorFa}|${params.taxRate}|${params.dividends}|${params.debtInterestRate}|${gridSize}`;
+
+  return useWorkerGrid<ProformaFcffGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'fsa-proforma-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useFsaInflationGrid(
+  params: InflationElasticityParams,
+  fallback: InflationElasticityGrid,
+  enabled: boolean,
+  gridSize = 26,
+): InflationElasticityGrid {
+  const depsKey = `${params.mode}|${params.priceChange}|${params.elasticity}|${params.fixedCogsShare}|${params.inputInflation}|${params.inputWeight}|${params.sellingExpPct}|${params.netPriceMode}|${gridSize}`;
+
+  return useWorkerGrid<InflationElasticityGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'fsa-inflation-grid',
       requestId,
       params,
       gridSize,

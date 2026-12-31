@@ -65,6 +65,30 @@ import { waccLeverageDefinition } from '@/visualizers/cf-wacc-operating-financia
 import { WaccLeverageChart } from '@/visualizers/cf-wacc-operating-financial-leverage/WaccLeverageChart';
 import { mmStaticTradeoffDefinition } from '@/visualizers/cf-mm-static-tradeoff-structure/definition';
 import { MmStaticTradeoffChart } from '@/visualizers/cf-mm-static-tradeoff-structure/MmStaticTradeoffChart';
+import { capVsExpenseRevRecDefinition } from '@/visualizers/fsa-cap-vs-expense-rev-rec/definition';
+import { CapVsExpenseRevRecChart } from '@/visualizers/fsa-cap-vs-expense-rev-rec/CapVsExpenseRevRecChart';
+import { basicDilutedEpsLabDefinition } from '@/visualizers/fsa-basic-diluted-eps-lab/definition';
+import { BasicDilutedEpsChart } from '@/visualizers/fsa-basic-diluted-eps-lab/BasicDilutedEpsChart';
+import { depreciationAssetLifeDefinition } from '@/visualizers/fsa-depreciation-asset-life/definition';
+import { DepreciationAssetLifeChart } from '@/visualizers/fsa-depreciation-asset-life/DepreciationAssetLifeChart';
+import { cashFlowBridgeFcfDefinition } from '@/visualizers/fsa-cash-flow-bridge-fcf/definition';
+import { CashFlowBridgeFcfChart } from '@/visualizers/fsa-cash-flow-bridge-fcf/CashFlowBridgeFcfChart';
+import { inventoryLifoFifoInflationDefinition } from '@/visualizers/fsa-inventory-lifo-fifo-inflation/definition';
+import { InventoryLifoFifoChart } from '@/visualizers/fsa-inventory-lifo-fifo-inflation/InventoryLifoFifoChart';
+import { assetImpairmentComparatorDefinition } from '@/visualizers/fsa-asset-impairment-comparator/definition';
+import { AssetImpairmentComparatorChart } from '@/visualizers/fsa-asset-impairment-comparator/AssetImpairmentComparatorChart';
+import { leaseAccountingIfrsGaapDefinition } from '@/visualizers/fsa-lease-accounting-ifrs-gaap/definition';
+import { LeaseAccountingChart } from '@/visualizers/fsa-lease-accounting-ifrs-gaap/LeaseAccountingChart';
+import { deferredTaxRateBridgeDefinition } from '@/visualizers/fsa-deferred-tax-rate-bridge/definition';
+import { DeferredTaxRateBridgeChart } from '@/visualizers/fsa-deferred-tax-rate-bridge/DeferredTaxRateBridgeChart';
+import { dupontRoeDecompositionDefinition } from '@/visualizers/fsa-dupont-roe-decomposition/definition';
+import { DuPontRoeChart } from '@/visualizers/fsa-dupont-roe-decomposition/DuPontRoeChart';
+import { ratioProfileCccSolvencyDefinition } from '@/visualizers/fsa-ratio-profile-ccc-solvency/definition';
+import { RatioProfileCccSolvencyChart } from '@/visualizers/fsa-ratio-profile-ccc-solvency/RatioProfileCccSolvencyChart';
+import { proformaModelFcffDefinition } from '@/visualizers/fsa-proforma-model-fcff/definition';
+import { ProformaModelFcffChart } from '@/visualizers/fsa-proforma-model-fcff/ProformaModelFcffChart';
+import { inflationElasticityMarginsDefinition } from '@/visualizers/fsa-inflation-elasticity-margins/definition';
+import { InflationElasticityMarginsChart } from '@/visualizers/fsa-inflation-elasticity-margins/InflationElasticityMarginsChart';
 import { bondCashflowStructuresDefinition } from '@/visualizers/fi-bond-cashflow-structures-convertibles/definition';
 import { BondCashflowStructuresChart } from '@/visualizers/fi-bond-cashflow-structures-convertibles/BondCashflowStructuresChart';
 import { repoMarginDefinition } from '@/visualizers/fi-repo-margin-mechanics/definition';
@@ -242,6 +266,54 @@ export const VISUALIZER_REGISTRY: RegisteredVisualizer[] = [
   {
     definition: mmStaticTradeoffDefinition,
     ChartComponent: MmStaticTradeoffChart,
+  },
+  {
+    definition: capVsExpenseRevRecDefinition,
+    ChartComponent: CapVsExpenseRevRecChart,
+  },
+  {
+    definition: basicDilutedEpsLabDefinition,
+    ChartComponent: BasicDilutedEpsChart,
+  },
+  {
+    definition: depreciationAssetLifeDefinition,
+    ChartComponent: DepreciationAssetLifeChart,
+  },
+  {
+    definition: cashFlowBridgeFcfDefinition,
+    ChartComponent: CashFlowBridgeFcfChart,
+  },
+  {
+    definition: inventoryLifoFifoInflationDefinition,
+    ChartComponent: InventoryLifoFifoChart,
+  },
+  {
+    definition: assetImpairmentComparatorDefinition,
+    ChartComponent: AssetImpairmentComparatorChart,
+  },
+  {
+    definition: leaseAccountingIfrsGaapDefinition,
+    ChartComponent: LeaseAccountingChart,
+  },
+  {
+    definition: deferredTaxRateBridgeDefinition,
+    ChartComponent: DeferredTaxRateBridgeChart,
+  },
+  {
+    definition: dupontRoeDecompositionDefinition,
+    ChartComponent: DuPontRoeChart,
+  },
+  {
+    definition: ratioProfileCccSolvencyDefinition,
+    ChartComponent: RatioProfileCccSolvencyChart,
+  },
+  {
+    definition: proformaModelFcffDefinition,
+    ChartComponent: ProformaModelFcffChart,
+  },
+  {
+    definition: inflationElasticityMarginsDefinition,
+    ChartComponent: InflationElasticityMarginsChart,
   },
   {
     definition: bondCashflowStructuresDefinition,
