@@ -7,6 +7,26 @@ import { twoAssetCalDefinition } from '@/visualizers/pm-two-asset-cal/definition
 import { TwoAssetCalChart } from '@/visualizers/pm-two-asset-cal/TwoAssetCalChart';
 import { twoStageDcfDefinition } from '@/visualizers/eq-two-stage-dcf/definition';
 import { TwoStageDcfChart } from '@/visualizers/eq-two-stage-dcf/TwoStageDcfChart';
+import { orderBookLiquidityDefinition } from '@/visualizers/eq-order-book-liquidity-impact/definition';
+import { OrderBookLiquidityChart } from '@/visualizers/eq-order-book-liquidity-impact/OrderBookLiquidityChart';
+import { equityReturnsExdivDefinition } from '@/visualizers/eq-equity-returns-exdiv-reinvest/definition';
+import { EquityReturnsExdivChart } from '@/visualizers/eq-equity-returns-exdiv-reinvest/EquityReturnsExdivChart';
+import { evBookMarketBridgeDefinition } from '@/visualizers/eq-ev-book-market-bridge/definition';
+import { EvBookMarketBridgeChart } from '@/visualizers/eq-ev-book-market-bridge/EvBookMarketBridgeChart';
+import { fcffFcfeRiSgrDefinition } from '@/visualizers/eq-fcff-fcfe-ri-sgr-bridge/definition';
+import { FcffFcfeRiSgrChart } from '@/visualizers/eq-fcff-fcfe-ri-sgr-bridge/FcffFcfeRiSgrChart';
+import { waccEvPreferredDefinition } from '@/visualizers/eq-wacc-ev-preferred-valuation/definition';
+import { WaccEvPreferredChart } from '@/visualizers/eq-wacc-ev-preferred-valuation/WaccEvPreferredChart';
+import { justifiedPriceMultiplesDefinition } from '@/visualizers/eq-justified-price-multiples/definition';
+import { JustifiedPriceMultiplesChart } from '@/visualizers/eq-justified-price-multiples/JustifiedPriceMultiplesChart';
+import { evMultiplesFundamentalsDefinition } from '@/visualizers/eq-ev-multiples-fundamentals/definition';
+import { EvMultiplesFundamentalsChart } from '@/visualizers/eq-ev-multiples-fundamentals/EvMultiplesFundamentalsChart';
+import { startupVcScenarioDcfDefinition } from '@/visualizers/eq-startup-vc-scenario-dcf/definition';
+import { StartupVcScenarioDcfChart } from '@/visualizers/eq-startup-vc-scenario-dcf/StartupVcScenarioDcfChart';
+import { betaBlumeHamadaCrpDefinition } from '@/visualizers/eq-beta-blume-hamada-crp/definition';
+import { BetaBlumeHamadaCrpChart } from '@/visualizers/eq-beta-blume-hamada-crp/BetaBlumeHamadaCrpChart';
+import { aptFourFactorDefinition } from '@/visualizers/eq-apt-four-factor-model/definition';
+import { AptFourFactorChart } from '@/visualizers/eq-apt-four-factor-model/AptFourFactorChart';
 import { returnCompoundingDefinition } from '@/visualizers/qm-return-compounding-erosion/definition';
 import { ReturnCompoundingChart } from '@/visualizers/qm-return-compounding-erosion/ReturnCompoundingChart';
 import { twrMwrDefinition } from '@/visualizers/qm-twr-vs-mwr/definition';
@@ -404,8 +424,48 @@ export const VISUALIZER_REGISTRY: RegisteredVisualizer[] = [
     ChartComponent: TwoAssetCalChart,
   },
   {
+    definition: orderBookLiquidityDefinition,
+    ChartComponent: OrderBookLiquidityChart,
+  },
+  {
+    definition: equityReturnsExdivDefinition,
+    ChartComponent: EquityReturnsExdivChart,
+  },
+  {
+    definition: evBookMarketBridgeDefinition,
+    ChartComponent: EvBookMarketBridgeChart,
+  },
+  {
     definition: twoStageDcfDefinition,
     ChartComponent: TwoStageDcfChart,
+  },
+  {
+    definition: fcffFcfeRiSgrDefinition,
+    ChartComponent: FcffFcfeRiSgrChart,
+  },
+  {
+    definition: waccEvPreferredDefinition,
+    ChartComponent: WaccEvPreferredChart,
+  },
+  {
+    definition: justifiedPriceMultiplesDefinition,
+    ChartComponent: JustifiedPriceMultiplesChart,
+  },
+  {
+    definition: evMultiplesFundamentalsDefinition,
+    ChartComponent: EvMultiplesFundamentalsChart,
+  },
+  {
+    definition: startupVcScenarioDcfDefinition,
+    ChartComponent: StartupVcScenarioDcfChart,
+  },
+  {
+    definition: betaBlumeHamadaCrpDefinition,
+    ChartComponent: BetaBlumeHamadaCrpChart,
+  },
+  {
+    definition: aptFourFactorDefinition,
+    ChartComponent: AptFourFactorChart,
   },
 ];
 

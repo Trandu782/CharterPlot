@@ -75,6 +75,30 @@ import {
   type DcfSensitivityGrid,
 } from '@/math/equities/dcf-growth';
 import type {
+  FcffFcfeRiSgrParams,
+  SgrIsoGrid,
+} from '@/math/equities/fcff-fcfe-ri-sgr';
+import type {
+  PreferredPriceGrid,
+  WaccEvPreferredParams,
+} from '@/math/equities/wacc-ev-preferred';
+import type {
+  JustifiedMultipleGrid,
+  JustifiedMultiplesParams,
+} from '@/math/equities/justified-price-multiples';
+import type {
+  EvMultipleGrid,
+  EvMultiplesParams,
+} from '@/math/equities/ev-multiples-fundamentals';
+import type {
+  StartupVcGrid,
+  StartupVcParams,
+} from '@/math/equities/startup-vc-scenario-dcf';
+import type {
+  BetaBlumeHamadaParams,
+  HamadaBetaGrid,
+} from '@/math/equities/beta-blume-hamada-crp';
+import type {
   HypothesisTestingParams,
   PowerSensitivityGrid,
 } from '@/math/quant/hypothesis-testing';
@@ -600,6 +624,132 @@ export function useFsaInflationGrid(
     fallback,
     (requestId) => ({
       kind: 'fsa-inflation-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useEqSgrGrid(
+  params: FcffFcfeRiSgrParams,
+  fallback: SgrIsoGrid,
+  enabled: boolean,
+  gridSize = 26,
+): SgrIsoGrid {
+  const depsKey = `${gridSize}`;
+
+  return useWorkerGrid<SgrIsoGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'eq-sgr-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useEqPreferredGrid(
+  params: WaccEvPreferredParams,
+  fallback: PreferredPriceGrid,
+  enabled: boolean,
+  gridSize = 26,
+): PreferredPriceGrid {
+  const depsKey = `${params.faceValue}|${params.dividendRate}|${gridSize}`;
+
+  return useWorkerGrid<PreferredPriceGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'eq-preferred-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useEqJustifiedMultipleGrid(
+  params: JustifiedMultiplesParams,
+  fallback: JustifiedMultipleGrid,
+  enabled: boolean,
+  gridSize = 26,
+): JustifiedMultipleGrid {
+  const depsKey = `${params.multipleMode}|${params.linkGrowthToSgr}|${params.payoutRatio}|${params.roe}|${params.netProfitMargin}|${gridSize}`;
+
+  return useWorkerGrid<JustifiedMultipleGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'eq-justified-multiple-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useEqEvMultipleGrid(
+  params: EvMultiplesParams,
+  fallback: EvMultipleGrid,
+  enabled: boolean,
+  gridSize = 26,
+): EvMultipleGrid {
+  const depsKey = `${params.mode}|${params.ebitda}|${params.depreciation}|${params.capex}|${params.deltaWc}|${params.taxRate}|${params.roc}|${params.reinvestmentRate}|${gridSize}`;
+
+  return useWorkerGrid<EvMultipleGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'eq-ev-multiple-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useEqStartupVcGrid(
+  params: StartupVcParams,
+  fallback: StartupVcGrid,
+  enabled: boolean,
+  gridSize = 26,
+): StartupVcGrid {
+  const depsKey = `${params.studioMode}|${params.exitRevenue}|${params.exitPsMultiple}|${params.targetRoi}|${params.horizonYears}|${params.newEquity}|${params.pDistress}|${params.liquidationValue}|${params.foliumWacc}|${params.foliumFcffScale}|${params.merlionMarketCap}|${params.merlionCostOfEquity}|${params.merlionHorizon}|${gridSize}`;
+
+  return useWorkerGrid<StartupVcGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'eq-startup-vc-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useEqHamadaBetaGrid(
+  params: BetaBlumeHamadaParams,
+  fallback: HamadaBetaGrid,
+  enabled: boolean,
+  gridSize = 26,
+): HamadaBetaGrid {
+  const depsKey = `${params.compsBetaLevered}|${params.compsDebtToMve}|${params.compsTaxRate}|${gridSize}`;
+
+  return useWorkerGrid<HamadaBetaGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'eq-hamada-beta-grid',
       requestId,
       params,
       gridSize,

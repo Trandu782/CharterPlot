@@ -111,6 +111,30 @@ describe('curriculum registry and taxonomy-2027 integrity', () => {
     }
   });
 
+  it('keeps Volume 5 (equities) registry and taxonomy strictly in sync with all 11 live visualizers', () => {
+    const eqRegistry = getVisualizersForTopic('level-1', 'equities');
+    const eqTopic = LEVEL_1_TOPICS_2027.find((t) => t.slug === 'equities');
+
+    expect(eqTopic).toBeDefined();
+    expect(eqRegistry).toHaveLength(11);
+    expect(eqTopic!.modules).toHaveLength(12);
+
+    const registrySlugs = new Set(eqRegistry.map((e) => e.definition.slug));
+    const taxonomySlugs = new Set<string>();
+
+    for (const mod of eqTopic!.modules) {
+      expect(mod.status).toBe('live');
+      expect(mod.visualizerSlug).toBeDefined();
+      expect(registrySlugs.has(mod.visualizerSlug!)).toBe(true);
+      taxonomySlugs.add(mod.visualizerSlug!);
+    }
+
+    expect(taxonomySlugs.size).toBe(11);
+    for (const slug of registrySlugs) {
+      expect(taxonomySlugs.has(slug)).toBe(true);
+    }
+  });
+
   it('keeps Volume 6 (fixed-income) registry and taxonomy strictly in sync with all 12 live visualizers', () => {
     const fiRegistry = getVisualizersForTopic('level-1', 'fixed-income');
     const fiTopic = LEVEL_1_TOPICS_2027.find((t) => t.slug === 'fixed-income');

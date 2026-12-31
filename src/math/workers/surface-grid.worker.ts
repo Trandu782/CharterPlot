@@ -89,6 +89,36 @@ import {
   type DcfSensitivityGrid,
 } from '../equities/dcf-growth';
 import {
+  computeSgrIsoGrid,
+  type FcffFcfeRiSgrParams,
+  type SgrIsoGrid,
+} from '../equities/fcff-fcfe-ri-sgr';
+import {
+  computePreferredPriceGrid,
+  type PreferredPriceGrid,
+  type WaccEvPreferredParams,
+} from '../equities/wacc-ev-preferred';
+import {
+  computeJustifiedMultipleGrid,
+  type JustifiedMultipleGrid,
+  type JustifiedMultiplesParams,
+} from '../equities/justified-price-multiples';
+import {
+  computeEvMultipleGrid,
+  type EvMultipleGrid,
+  type EvMultiplesParams,
+} from '../equities/ev-multiples-fundamentals';
+import {
+  computeStartupVcGrid,
+  type StartupVcGrid,
+  type StartupVcParams,
+} from '../equities/startup-vc-scenario-dcf';
+import {
+  computeHamadaBetaGrid,
+  type BetaBlumeHamadaParams,
+  type HamadaBetaGrid,
+} from '../equities/beta-blume-hamada-crp';
+import {
   computeHypothesisPowerGrid,
   type HypothesisTestingParams,
   type PowerSensitivityGrid,
@@ -231,6 +261,42 @@ export type SurfaceWorkerRequest =
       requestId: number;
       params: InflationElasticityParams;
       gridSize?: number;
+    }
+  | {
+      kind: 'eq-sgr-grid';
+      requestId: number;
+      params: FcffFcfeRiSgrParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'eq-preferred-grid';
+      requestId: number;
+      params: WaccEvPreferredParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'eq-justified-multiple-grid';
+      requestId: number;
+      params: JustifiedMultiplesParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'eq-ev-multiple-grid';
+      requestId: number;
+      params: EvMultiplesParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'eq-startup-vc-grid';
+      requestId: number;
+      params: StartupVcParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'eq-hamada-beta-grid';
+      requestId: number;
+      params: BetaBlumeHamadaParams;
+      gridSize?: number;
     };
 
 export type SurfaceWorkerResponse =
@@ -254,7 +320,13 @@ export type SurfaceWorkerResponse =
   | { kind: 'fsa-lease-grid'; requestId: number; grid: LeaseSensitivityGrid }
   | { kind: 'fsa-dupont-grid'; requestId: number; grid: DupontRoeGrid }
   | { kind: 'fsa-proforma-grid'; requestId: number; grid: ProformaFcffGrid }
-  | { kind: 'fsa-inflation-grid'; requestId: number; grid: InflationElasticityGrid };
+  | { kind: 'fsa-inflation-grid'; requestId: number; grid: InflationElasticityGrid }
+  | { kind: 'eq-sgr-grid'; requestId: number; grid: SgrIsoGrid }
+  | { kind: 'eq-preferred-grid'; requestId: number; grid: PreferredPriceGrid }
+  | { kind: 'eq-justified-multiple-grid'; requestId: number; grid: JustifiedMultipleGrid }
+  | { kind: 'eq-ev-multiple-grid'; requestId: number; grid: EvMultipleGrid }
+  | { kind: 'eq-startup-vc-grid'; requestId: number; grid: StartupVcGrid }
+  | { kind: 'eq-hamada-beta-grid'; requestId: number; grid: HamadaBetaGrid };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -442,6 +514,60 @@ ctx.onmessage = (event: MessageEvent<SurfaceWorkerRequest>) => {
       const grid = computeInflationElasticityGrid(msg.params, msg.gridSize ?? 26);
       ctx.postMessage({
         kind: 'fsa-inflation-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'eq-sgr-grid': {
+      const grid = computeSgrIsoGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'eq-sgr-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'eq-preferred-grid': {
+      const grid = computePreferredPriceGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'eq-preferred-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'eq-justified-multiple-grid': {
+      const grid = computeJustifiedMultipleGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'eq-justified-multiple-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'eq-ev-multiple-grid': {
+      const grid = computeEvMultipleGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'eq-ev-multiple-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'eq-startup-vc-grid': {
+      const grid = computeStartupVcGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'eq-startup-vc-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'eq-hamada-beta-grid': {
+      const grid = computeHamadaBetaGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'eq-hamada-beta-grid',
         requestId: msg.requestId,
         grid,
       } satisfies SurfaceWorkerResponse);
