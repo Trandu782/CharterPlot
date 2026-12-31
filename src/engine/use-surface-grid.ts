@@ -29,6 +29,30 @@ import type {
   YieldSpreadsGrid,
   YieldSpreadsParams,
 } from '@/math/fixed-income/yield-spreads';
+import type {
+  CostOfCarryGrid2D,
+  CostOfCarryParams,
+} from '@/math/derivatives/cost-of-carry-forward';
+import type {
+  ForwardMtmLifecycleParams,
+  ForwardMtmSensitivityGrid,
+} from '@/math/derivatives/forward-mtm-lifecycle';
+import type {
+  FraConvexityGrid,
+  FraStirConvexityParams,
+} from '@/math/derivatives/fra-stir-convexity';
+import type {
+  InterestRateSwapParams,
+  SwapMtmGrid,
+} from '@/math/derivatives/interest-rate-swap';
+import type {
+  BinomialSensitivityGrid,
+  OnePeriodBinomialParams,
+} from '@/math/derivatives/one-period-binomial';
+import type {
+  OptionBoundsParams,
+  OptionBoundsSurfaceGrid,
+} from '@/math/derivatives/option-bounds-time-value';
 import {
   computeDcfSensitivityGrid,
   type DcfParams,
@@ -350,6 +374,132 @@ export function useEffDurGrid(
     fallback,
     (requestId) => ({
       kind: 'fi-effdur-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useCostOfCarryGrid(
+  params: CostOfCarryParams,
+  fallback: CostOfCarryGrid2D,
+  enabled: boolean,
+  gridSize = 26,
+): CostOfCarryGrid2D {
+  const depsKey = `${params.mode}|${params.spotPrice}|${params.riskFreeRate}|${params.foreignRate}|${params.pvIncome}|${params.pvStorageCost}|${params.dividendYield}|${params.carryCostRate}|${params.maturity}|${params.marketForwardPrice}|${gridSize}`;
+
+  return useWorkerGrid<CostOfCarryGrid2D>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'dv-cost-of-carry-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useForwardMtmGrid(
+  params: ForwardMtmLifecycleParams,
+  fallback: ForwardMtmSensitivityGrid,
+  enabled: boolean,
+  gridSize = 26,
+): ForwardMtmSensitivityGrid {
+  const depsKey = `${params.mode}|${params.forwardPrice}|${params.spotPrice}|${params.riskFreeRate}|${params.foreignRate}|${params.tenor}|${params.elapsedTime}|${params.pvIncome}|${params.pvCost}|${params.notional}|${gridSize}`;
+
+  return useWorkerGrid<ForwardMtmSensitivityGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'dv-forward-mtm-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useFraConvexityGrid(
+  params: FraStirConvexityParams,
+  fallback: FraConvexityGrid,
+  enabled: boolean,
+  gridSize = 26,
+): FraConvexityGrid {
+  const depsKey = `${params.mode}|${params.position}|${params.notional}|${params.contractRate}|${params.realizedMrr}|${params.period}|${params.spotShort}|${params.spotLong}|${gridSize}`;
+
+  return useWorkerGrid<FraConvexityGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'dv-fra-convexity-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useSwapMtmGrid(
+  params: InterestRateSwapParams,
+  fallback: SwapMtmGrid,
+  enabled: boolean,
+  gridSize = 26,
+): SwapMtmGrid {
+  const depsKey = `${params.curvePreset}|${params.positionSide}|${params.notional}|${params.tenorYears}|${params.frequency}|${params.shortRate}|${params.curveSlope}|${params.parallelShift}|${params.elapsedPeriods}|${params.loanSpread}|${gridSize}`;
+
+  return useWorkerGrid<SwapMtmGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'dv-swap-mtm-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useOptionBoundsGrid(
+  params: OptionBoundsParams,
+  fallback: OptionBoundsSurfaceGrid,
+  enabled: boolean,
+  gridSize = 26,
+): OptionBoundsSurfaceGrid {
+  const depsKey = `${params.optionType}|${params.spotPrice}|${params.exercisePrice}|${params.timeToExpiry}|${params.riskFreeRate}|${params.observedPrice}|${params.volatility}|${params.netIncomeYield}|${gridSize}`;
+
+  return useWorkerGrid<OptionBoundsSurfaceGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'dv-option-bounds-grid',
+      requestId,
+      params,
+      gridSize,
+    }),
+    depsKey,
+  );
+}
+
+export function useBinomialGrid(
+  params: OnePeriodBinomialParams,
+  fallback: BinomialSensitivityGrid,
+  enabled: boolean,
+  gridSize = 26,
+): BinomialSensitivityGrid {
+  const depsKey = `${params.optionType}|${params.spotPrice}|${params.exercisePrice}|${params.upReturn}|${params.downReturn}|${params.riskFreeRate}|${params.realWorldUpProb}|${gridSize}`;
+
+  return useWorkerGrid<BinomialSensitivityGrid>(
+    enabled,
+    fallback,
+    (requestId) => ({
+      kind: 'dv-binomial-grid',
       requestId,
       params,
       gridSize,

@@ -87,6 +87,24 @@ import { absWaterfallDefinition } from '@/visualizers/fi-abs-waterfall-credit-tr
 import { AbsWaterfallChart } from '@/visualizers/fi-abs-waterfall-credit-tranching/AbsWaterfallChart';
 import { mbsPoolDscrDefinition } from '@/visualizers/fi-mbs-pool-wac-wam-cmbs-dscr/definition';
 import { MbsPoolDscrChart } from '@/visualizers/fi-mbs-pool-wac-wam-cmbs-dscr/MbsPoolDscrChart';
+import { optionForwardPayoffDefinition } from '@/visualizers/dv-option-forward-payoff-lab/definition';
+import { OptionForwardPayoffChart } from '@/visualizers/dv-option-forward-payoff-lab/OptionForwardPayoffChart';
+import { futuresMarginMtmDefinition } from '@/visualizers/dv-futures-margin-mtm-simulator/definition';
+import { FuturesMarginMtmChart } from '@/visualizers/dv-futures-margin-mtm-simulator/FuturesMarginMtmChart';
+import { costOfCarryForwardDefinition } from '@/visualizers/dv-cost-of-carry-forward-pricing/definition';
+import { CostOfCarryForwardChart } from '@/visualizers/dv-cost-of-carry-forward-pricing/CostOfCarryForwardChart';
+import { forwardMtmLifecycleDefinition } from '@/visualizers/dv-forward-mtm-valuation-lifecycle/definition';
+import { ForwardMtmLifecycleChart } from '@/visualizers/dv-forward-mtm-valuation-lifecycle/ForwardMtmLifecycleChart';
+import { fraStirConvexityDefinition } from '@/visualizers/dv-fra-stir-futures-convexity/definition';
+import { FraStirConvexityChart } from '@/visualizers/dv-fra-stir-futures-convexity/FraStirConvexityChart';
+import { interestRateSwapDefinition } from '@/visualizers/dv-interest-rate-swap-pricing-mtm/definition';
+import { InterestRateSwapChart } from '@/visualizers/dv-interest-rate-swap-pricing-mtm/InterestRateSwapChart';
+import { optionBoundsTimeValueDefinition } from '@/visualizers/dv-option-bounds-moneyness-time-value/definition';
+import { OptionBoundsTimeValueChart } from '@/visualizers/dv-option-bounds-moneyness-time-value/OptionBoundsTimeValueChart';
+import { putCallParityFirmDefinition } from '@/visualizers/dv-put-call-parity-synthetics-firm/definition';
+import { PutCallParityFirmChart } from '@/visualizers/dv-put-call-parity-synthetics-firm/PutCallParityFirmChart';
+import { onePeriodBinomialDefinition } from '@/visualizers/dv-one-period-binomial-option-pricing/definition';
+import { OnePeriodBinomialChart } from '@/visualizers/dv-one-period-binomial-option-pricing/OnePeriodBinomialChart';
 
 export interface RegisteredVisualizer {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -272,6 +290,42 @@ export const VISUALIZER_REGISTRY: RegisteredVisualizer[] = [
   {
     definition: mbsPoolDscrDefinition,
     ChartComponent: MbsPoolDscrChart,
+  },
+  {
+    definition: optionForwardPayoffDefinition,
+    ChartComponent: OptionForwardPayoffChart,
+  },
+  {
+    definition: futuresMarginMtmDefinition,
+    ChartComponent: FuturesMarginMtmChart,
+  },
+  {
+    definition: costOfCarryForwardDefinition,
+    ChartComponent: CostOfCarryForwardChart,
+  },
+  {
+    definition: forwardMtmLifecycleDefinition,
+    ChartComponent: ForwardMtmLifecycleChart,
+  },
+  {
+    definition: fraStirConvexityDefinition,
+    ChartComponent: FraStirConvexityChart,
+  },
+  {
+    definition: interestRateSwapDefinition,
+    ChartComponent: InterestRateSwapChart,
+  },
+  {
+    definition: optionBoundsTimeValueDefinition,
+    ChartComponent: OptionBoundsTimeValueChart,
+  },
+  {
+    definition: putCallParityFirmDefinition,
+    ChartComponent: PutCallParityFirmChart,
+  },
+  {
+    definition: onePeriodBinomialDefinition,
+    ChartComponent: OnePeriodBinomialChart,
   },
   {
     definition: twoAssetCalDefinition,

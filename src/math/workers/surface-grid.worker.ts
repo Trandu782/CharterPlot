@@ -34,6 +34,36 @@ import {
   type YieldSpreadsParams,
 } from '../fixed-income/yield-spreads';
 import {
+  computeCostOfCarryGrid,
+  type CostOfCarryGrid2D,
+  type CostOfCarryParams,
+} from '../derivatives/cost-of-carry-forward';
+import {
+  computeForwardMtmGrid,
+  type ForwardMtmLifecycleParams,
+  type ForwardMtmSensitivityGrid,
+} from '../derivatives/forward-mtm-lifecycle';
+import {
+  computeFraConvexityGrid,
+  type FraConvexityGrid,
+  type FraStirConvexityParams,
+} from '../derivatives/fra-stir-convexity';
+import {
+  computeSwapMtmGrid,
+  type InterestRateSwapParams,
+  type SwapMtmGrid,
+} from '../derivatives/interest-rate-swap';
+import {
+  computeBinomialGrid,
+  type BinomialSensitivityGrid,
+  type OnePeriodBinomialParams,
+} from '../derivatives/one-period-binomial';
+import {
+  computeOptionBoundsGrid,
+  type OptionBoundsParams,
+  type OptionBoundsSurfaceGrid,
+} from '../derivatives/option-bounds-time-value';
+import {
   computeDcfSensitivityGrid,
   type DcfParams,
   type DcfSensitivityGrid,
@@ -121,6 +151,42 @@ export type SurfaceWorkerRequest =
       requestId: number;
       params: EffectiveDurationKrdParams;
       gridSize?: number;
+    }
+  | {
+      kind: 'dv-cost-of-carry-grid';
+      requestId: number;
+      params: CostOfCarryParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'dv-forward-mtm-grid';
+      requestId: number;
+      params: ForwardMtmLifecycleParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'dv-fra-convexity-grid';
+      requestId: number;
+      params: FraStirConvexityParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'dv-swap-mtm-grid';
+      requestId: number;
+      params: InterestRateSwapParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'dv-option-bounds-grid';
+      requestId: number;
+      params: OptionBoundsParams;
+      gridSize?: number;
+    }
+  | {
+      kind: 'dv-binomial-grid';
+      requestId: number;
+      params: OnePeriodBinomialParams;
+      gridSize?: number;
     };
 
 export type SurfaceWorkerResponse =
@@ -134,7 +200,13 @@ export type SurfaceWorkerResponse =
   | { kind: 'fi-yield-spreads-grid'; requestId: number; grid: YieldSpreadsGrid }
   | { kind: 'fi-frn-mm-grid'; requestId: number; grid: FrnMmGrid }
   | { kind: 'fi-forward-surface-grid'; requestId: number; grid: ForwardSurfaceGrid }
-  | { kind: 'fi-effdur-grid'; requestId: number; grid: EffDurGrid };
+  | { kind: 'fi-effdur-grid'; requestId: number; grid: EffDurGrid }
+  | { kind: 'dv-cost-of-carry-grid'; requestId: number; grid: CostOfCarryGrid2D }
+  | { kind: 'dv-forward-mtm-grid'; requestId: number; grid: ForwardMtmSensitivityGrid }
+  | { kind: 'dv-fra-convexity-grid'; requestId: number; grid: FraConvexityGrid }
+  | { kind: 'dv-swap-mtm-grid'; requestId: number; grid: SwapMtmGrid }
+  | { kind: 'dv-option-bounds-grid'; requestId: number; grid: OptionBoundsSurfaceGrid }
+  | { kind: 'dv-binomial-grid'; requestId: number; grid: BinomialSensitivityGrid };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -232,6 +304,60 @@ ctx.onmessage = (event: MessageEvent<SurfaceWorkerRequest>) => {
       const grid = computeEffDurGrid(msg.params, msg.gridSize ?? 28);
       ctx.postMessage({
         kind: 'fi-effdur-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'dv-cost-of-carry-grid': {
+      const grid = computeCostOfCarryGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'dv-cost-of-carry-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'dv-forward-mtm-grid': {
+      const grid = computeForwardMtmGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'dv-forward-mtm-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'dv-fra-convexity-grid': {
+      const grid = computeFraConvexityGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'dv-fra-convexity-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'dv-swap-mtm-grid': {
+      const grid = computeSwapMtmGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'dv-swap-mtm-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'dv-option-bounds-grid': {
+      const grid = computeOptionBoundsGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'dv-option-bounds-grid',
+        requestId: msg.requestId,
+        grid,
+      } satisfies SurfaceWorkerResponse);
+      return;
+    }
+    case 'dv-binomial-grid': {
+      const grid = computeBinomialGrid(msg.params, msg.gridSize ?? 26);
+      ctx.postMessage({
+        kind: 'dv-binomial-grid',
         requestId: msg.requestId,
         grid,
       } satisfies SurfaceWorkerResponse);
