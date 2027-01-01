@@ -156,7 +156,7 @@ export function RoicMarginTurnoverChart({
     <div>
       <PlotFrame
         title="Iso-ROIC hyperbola plot comparing capital turnover against after-tax operating margin"
-        height={Math.max(300, height - 42)}
+        height={height <= 260 ? Math.max(185, height - 16) : Math.max(300, height - 42)}
         margin={{ top: 22, right: 26, bottom: 52, left: 60 }}
       >
         {({ innerWidth, innerHeight, margin, isCompact }) => {

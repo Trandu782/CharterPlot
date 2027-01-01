@@ -61,7 +61,8 @@ export function DebtEquityPayoffChart({
       minRoe < 0 ? minRoe - span * 0.15 : 0,
       maxRoe + span * 0.18,
     ];
-    const barHeight = Math.max(300, height - 92);
+    const barHeight =
+      height <= 260 ? Math.max(185, height - 30) : Math.max(300, height - 92);
 
     const barColorFor = (id: string, feasible: boolean): string => {
       if (!feasible) return 'var(--semantic-negative)';
@@ -91,7 +92,7 @@ export function DebtEquityPayoffChart({
         <PlotFrame
           title="Post-investment ROE comparison across Issue Shares, Borrow, and Cash on Hand"
           height={barHeight}
-          minHeight={260}
+          minHeight={185}
           margin={{ top: 28, right: 24, bottom: 52, left: 60 }}
         >
           {({ innerWidth, innerHeight, margin, isCompact }) => {
@@ -277,21 +278,21 @@ export function DebtEquityPayoffChart({
   }
 
   // Mode 0: Synchronized 2-panel 2D chart
-  const dualPanelHeight = Math.max(height, 450);
+  const dualPanelHeight = height <= 260 ? height : Math.max(height, 450);
 
   return (
     <div>
       <PlotFrame
         title="Asymmetric debt and equity payoffs over firm value and ROE leverage sensitivity over revenue shocks"
         height={dualPanelHeight}
-        minHeight={410}
+        minHeight={height <= 260 ? 200 : 410}
         margin={{ top: 22, right: 24, bottom: 44, left: 62 }}
       >
         {({ innerWidth, innerHeight, margin, isCompact }) => {
-          const panelGap = isCompact ? 56 : 64;
-          const topH = Math.max(115, Math.floor((innerHeight - panelGap) * 0.48));
+          const panelGap = isCompact ? 34 : 64;
+          const topH = Math.max(58, Math.floor((innerHeight - panelGap) * 0.48));
           const bottomTop = topH + panelGap;
-          const bottomH = Math.max(115, innerHeight - bottomTop);
+          const bottomH = Math.max(58, innerHeight - bottomTop);
 
           // Top panel scales (Payoff vs Firm Value V)
           const vScale = scaleLinear<number>({

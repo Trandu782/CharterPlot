@@ -133,7 +133,7 @@ export function MmStaticTradeoffChart({
 
         <PlotFrame
           title="Boulder discrete firm value schedule across debt levels highlighting optimal debt D*"
-          height={Math.max(300, height - 62)}
+          height={height <= 260 ? Math.max(185, height - 24) : Math.max(300, height - 62)}
           margin={{ top: 26, right: 24, bottom: 58, left: 58 }}
         >
           {({ innerWidth, innerHeight, margin, isCompact }) => {
@@ -346,8 +346,10 @@ export function MmStaticTradeoffChart({
   }
 
   // Modes 0, 1, 2: Synchronized 2-panel 2D chart
-  const topHeight = Math.max(210, Math.round(height * 0.48));
-  const bottomHeight = Math.max(220, Math.round(height * 0.52));
+  const topHeight =
+    height <= 260 ? Math.max(150, Math.round(height * 0.72)) : Math.max(210, Math.round(height * 0.48));
+  const bottomHeight =
+    height <= 260 ? Math.max(150, Math.round(height * 0.72)) : Math.max(220, Math.round(height * 0.52));
 
   const costCurve = computed.costOfCapitalCurve;
   const valueCurve = computed.firmValueCurve;
@@ -384,7 +386,7 @@ export function MmStaticTradeoffChart({
         <PlotFrame
           title="Cost of equity r_e and WACC versus debt-to-equity ratio comparing no-tax and with-tax regimes"
           height={topHeight}
-          minHeight={190}
+          minHeight={height <= 260 ? 145 : 190}
           margin={{ top: 18, right: 22, bottom: 48, left: 56 }}
         >
           {({ innerWidth, innerHeight, margin, isCompact }) => {
@@ -645,7 +647,7 @@ export function MmStaticTradeoffChart({
         <PlotFrame
           title="Firm value V_L, MM with-tax line V_U + tD, and unlevered value V_U versus debt issued"
           height={bottomHeight}
-          minHeight={200}
+          minHeight={height <= 260 ? 145 : 200}
           margin={{ top: 18, right: 22, bottom: 52, left: 56 }}
         >
           {({ innerWidth, innerHeight, margin, isCompact }) => {

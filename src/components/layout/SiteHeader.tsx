@@ -33,7 +33,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/95 backdrop-blur-sm">
+      <header className="relative z-30 h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-page)]/95 backdrop-blur-sm md:sticky md:top-0">
         <div className="mx-auto flex h-full max-w-[1480px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <Link

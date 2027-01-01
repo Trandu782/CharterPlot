@@ -124,7 +124,7 @@ function LiquidityRatioBridgeView({
     ],
   );
 
-  const totalHeight = Math.max(410, height + 30);
+  const totalHeight = height <= 260 ? height : Math.max(410, height + 30);
 
   return (
     <div>
@@ -140,10 +140,10 @@ function LiquidityRatioBridgeView({
         margin={{ top: 24, right: 26, bottom: 26, left: 64 }}
       >
         {({ innerWidth, innerHeight, margin, isCompact }) => {
-          const dividerGap = 58;
-          const ladderHeight = Math.max(160, Math.floor((innerHeight - dividerGap) * 0.64));
+          const dividerGap = isCompact ? 34 : 58;
+          const ladderHeight = Math.max(78, Math.floor((innerHeight - dividerGap) * 0.62));
           const stripTop = ladderHeight + dividerGap;
-          const stripHeight = Math.max(92, innerHeight - stripTop);
+          const stripHeight = Math.max(54, innerHeight - stripTop);
 
           const xScale = scaleBand<string>({
             domain: ratioBars.map((b) => b.label),

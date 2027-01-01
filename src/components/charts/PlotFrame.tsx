@@ -59,16 +59,21 @@ export function PlotFrame({
   const isCompact = measuredWidth < 460;
   const effectiveMargin: PlotMargin = isCompact
     ? {
-        top: Math.min(margin.top, 20),
-        right: Math.min(margin.right, 16),
-        bottom: Math.max(margin.bottom, 54),
-        left: Math.min(margin.left, 48),
+        top: Math.min(margin.top, 18),
+        right: Math.min(margin.right, 14),
+        bottom: Math.min(margin.bottom, 52),
+        left: Math.min(margin.left, 46),
       }
     : margin;
 
-  const effectiveHeight = isCompact ? Math.max(minHeight, Math.round(height * 0.72)) : height;
+  const cappedMin = Math.min(minHeight, height);
+  const effectiveHeight = isCompact
+    ? height <= 260
+      ? height
+      : Math.max(cappedMin, Math.round(height * 0.76))
+    : height;
   const innerWidth = Math.max(120, measuredWidth - effectiveMargin.left - effectiveMargin.right);
-  const innerHeight = Math.max(120, effectiveHeight - effectiveMargin.top - effectiveMargin.bottom);
+  const innerHeight = Math.max(100, effectiveHeight - effectiveMargin.top - effectiveMargin.bottom);
 
   return (
     <div

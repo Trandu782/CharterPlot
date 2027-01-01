@@ -183,8 +183,8 @@ export function NpvIrrCapitalAllocationChart({
 
         <PlotFrame
           title={chartTitle}
-          height={Math.max(330, height - 20)}
-          minHeight={260}
+          height={height <= 260 ? Math.max(185, height - 16) : Math.max(330, height - 20)}
+          minHeight={185}
           margin={{ top: 20, right: 24, bottom: 50, left: 66 }}
         >
           {({ innerWidth, innerHeight, margin, isCompact }) => {

@@ -173,8 +173,8 @@ export function RealOptionsDecisionTreeChart({
 
         <PlotFrame
           title="Two-stage real options decision tree from t=0 outlay through t=1 primary outcomes to t=2 embedded options"
-          height={Math.max(330, height - 48)}
-          minHeight={290}
+          height={height <= 260 ? Math.max(195, height - 16) : Math.max(330, height - 48)}
+          minHeight={195}
           margin={{ top: 26, right: 16, bottom: 18, left: 16 }}
         >
           {({ innerWidth, innerHeight, margin, isCompact }) => {

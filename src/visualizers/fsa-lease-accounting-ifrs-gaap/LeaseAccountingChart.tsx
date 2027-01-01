@@ -124,7 +124,8 @@ export function LeaseAccountingChart({
     );
   }
 
-  const plotHeight = Math.max(280, height - 118);
+  const plotHeight =
+    height <= 260 ? Math.max(170, height - 38) : Math.max(280, height - 118);
 
   const panelTabs: Array<{ id: LeasePanelId; label: string }> = computed.isLessor
     ? [
@@ -142,9 +143,9 @@ export function LeaseAccountingChart({
     : `Crosses below Operating at Yr ${computed.crossoverYear.toFixed(1)} · Total P&L ${formatExactCurrency(computed.totalFinancePnlExpense)} (identical)`;
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-1.5 md:space-y-2.5">
       {/* Quiet regime header + sub-panel switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12px]">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 px-0.5 text-[12px] md:gap-2 md:px-1">
         <div
           role="tablist"
           aria-label="Lease schedule view"
@@ -159,7 +160,7 @@ export function LeaseAccountingChart({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedPanel(tab.id)}
-                className={`rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                className={`rounded-[4px] px-2 py-0.5 text-[11px] font-medium transition-colors md:px-2.5 md:py-1 ${
                   active
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -171,7 +172,7 @@ export function LeaseAccountingChart({
           })}
         </div>
 
-        <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+        <span className="hidden font-mono-num text-[11px] text-[var(--text-muted)] md:inline">
           {regimeSummary}
         </span>
       </div>
@@ -182,7 +183,7 @@ export function LeaseAccountingChart({
           <PlotFrame
             title="Lessee annual P&L expense comparing front-loaded IFRS Finance lease against straight-line US GAAP Operating lease"
             height={plotHeight}
-            minHeight={250}
+            minHeight={170}
             margin={{ top: 22, right: 24, bottom: 48, left: 64 }}
           >
             {({ innerWidth, innerHeight, margin, isCompact }) => {
@@ -485,7 +486,7 @@ export function LeaseAccountingChart({
           <PlotFrame
             title="Lessee balance-sheet trajectory showing IFRS Finance straight-line ROU asset falling below Lease Liability"
             height={plotHeight}
-            minHeight={250}
+            minHeight={170}
             margin={{ top: 22, right: 24, bottom: 48, left: 64 }}
           >
             {({ innerWidth, innerHeight, margin, isCompact }) => {
@@ -735,7 +736,7 @@ export function LeaseAccountingChart({
           <PlotFrame
             title="Lessee annual cash outflow reclassification showing Finance CFO plus CFF split versus 100% Operating CFO"
             height={plotHeight}
-            minHeight={250}
+            minHeight={170}
             margin={{ top: 22, right: 24, bottom: 48, left: 64 }}
           >
             {({ innerWidth, innerHeight, margin, isCompact }) => {
@@ -964,7 +965,7 @@ export function LeaseAccountingChart({
           <PlotFrame
             title="Lessor profit recognition comparing Finance upfront gain plus interest revenue against Operating steady net profit"
             height={plotHeight}
-            minHeight={250}
+            minHeight={170}
             margin={{ top: 22, right: 24, bottom: 48, left: 64 }}
           >
             {({ innerWidth, innerHeight, margin, isCompact }) => {
@@ -1201,7 +1202,7 @@ export function LeaseAccountingChart({
           <PlotFrame
             title="Lessor balance-sheet asset carrying value comparing Finance Lease Receivable against Operating Net PP&E"
             height={plotHeight}
-            minHeight={250}
+            minHeight={170}
             margin={{ top: 22, right: 24, bottom: 48, left: 64 }}
           >
             {({ innerWidth, innerHeight, margin, isCompact }) => {

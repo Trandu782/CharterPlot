@@ -24,6 +24,7 @@
   position: sticky;
   top: 72px;
   max-height: calc(100vh - 88px);
+  max-height: calc(100dvh - 88px);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
@@ -49,41 +50,36 @@
   }
 }
 
-/* Tablet / Narrow Window (768px - 1023px): Stacked with sticky chart card (KPI scrolls away) */
+/* Tablet & Unfolded Duo (768px - 1023px): Side-by-side 2-column split */
 @media (max-width: 1023px) and (min-width: 768px) {
   .viz-studio-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
     gap: 16px;
   }
 
-  .viz-stage-column {
-    display: contents;
-  }
-
-  .viz-stage-chart-sticky {
+  .viz-stage-column.viz-stage-sticky {
     position: sticky;
-    top: 56px;
-    z-index: 20;
-    box-shadow: 0 10px 22px -12px rgba(31, 27, 22, 0.18);
-  }
-
-  .viz-mobile-chart-box {
-    max-height: 40vh;
+    top: 64px;
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;
   }
 
   .viz-inspector-column {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 16px;
-    align-items: start;
   }
 }
 
-/* Single-Screen Mobile (< 768px): Sticky chart card (KPI scrolls away) + lower sheet tabs */
+/* Single-Screen Mobile (< 768px): Optional sticky chart card + docked bottom sheet tabs */
 @media (max-width: 767px) {
+  .viz-studio-shell {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+
   .viz-studio-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -95,26 +91,32 @@
 
   .viz-stage-chart-sticky {
     position: sticky;
-    top: 56px;
+    top: 6px;
     z-index: 20;
+    max-height: clamp(210px, 36vh, 300px);
+    max-height: clamp(210px, 36dvh, 300px);
+    overflow: hidden;
     box-shadow: 0 10px 22px -12px rgba(31, 27, 22, 0.18);
   }
 
   .viz-mobile-chart-box {
-    max-height: 38vh;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
+    overflow: visible;
   }
 
   .viz-mobile-tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
-    padding: 4px;
-    border-radius: var(--radius-control);
-    background-color: var(--bg-raised);
-    border: 1px solid var(--border-hairline);
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+    background-color: color-mix(in srgb, var(--bg-page) 94%, transparent);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border-hairline);
+    box-shadow: 0 -6px 20px -12px rgba(31, 27, 22, 0.16);
   }
 
   .viz-inspector-column {
@@ -137,6 +139,7 @@
     position: sticky;
     top: 64px;
     max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
     overflow-y: auto;
     padding-right: 12px;
   }
@@ -145,6 +148,7 @@
     display: flex;
     flex-direction: column;
     max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
     overflow-y: auto;
     padding-left: 12px;
   }

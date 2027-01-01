@@ -149,7 +149,7 @@ export function DuPontRoeChart({
     );
   }
 
-  const plotHeight = Math.max(440, height);
+  const plotHeight = height <= 260 ? height : Math.max(440, height);
   const methodLabel =
     computed.attributionMethod === 'lmdi-log-additive'
       ? 'Exact log-additive (LMDI)'
@@ -191,15 +191,15 @@ export function DuPontRoeChart({
       <PlotFrame
         title="DuPont ROE decomposition hierarchy tree and exact factor variance attribution waterfall"
         height={plotHeight}
-        minHeight={390}
+        minHeight={height <= 260 ? 200 : 390}
         margin={{ top: 14, right: 20, bottom: 38, left: 56 }}
       >
         {({ innerWidth, innerHeight, margin, isCompact }) => {
           // Split vertical space: top 50% DuPont tree, bottom 50% Attribution waterfall
           const treeHeight = Math.round(innerHeight * 0.48);
-          const wfGap = isCompact ? 34 : 42;
+          const wfGap = isCompact ? 24 : 42;
           const wfTop = treeHeight + wfGap;
-          const wfHeight = Math.max(120, innerHeight - wfTop);
+          const wfHeight = Math.max(64, innerHeight - wfTop);
 
           // Tree box geometry
           const nodeH = isCompact ? 42 : 48;

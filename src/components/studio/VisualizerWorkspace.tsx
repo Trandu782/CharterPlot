@@ -87,6 +87,7 @@ export function VisualizerWorkspace<
   );
   const [isStackedViewport, setIsStackedViewport] = useState(false);
   const chartContainerRef = useRef<HTMLDivElement>(null);
+  const chartCardRef = useRef<HTMLDivElement>(null);
   const paramsRef = useRef<TParams>(params);
   paramsRef.current = params;
   const pendingPartialRef = useRef<Partial<TParams> | null>(null);
@@ -96,7 +97,7 @@ export function VisualizerWorkspace<
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return;
     }
-    const mq = window.matchMedia('(max-width: 1023px)');
+    const mq = window.matchMedia('(max-width: 767px)');
     const sync = () => setIsStackedViewport(mq.matches);
     sync();
     mq.addEventListener('change', sync);
@@ -230,8 +231,15 @@ export function VisualizerWorkspace<
       setParams((prev) =>
         canonicalizeParams({ ...prev, ...step.params } as TParams, definition.parameters),
       );
+      if (isStackedViewport && chartCardRef.current && typeof window !== 'undefined') {
+        const rect = chartCardRef.current.getBoundingClientRect();
+        const isOffScreen = rect.bottom < 80 || rect.top > window.innerHeight - 80;
+        if (!studioPinned || isOffScreen) {
+          chartCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
     },
-    [cancelPendingParams, definition.parameters],
+    [cancelPendingParams, definition.parameters, isStackedViewport, studioPinned],
   );
 
   const handleReset = useCallback(() => {
@@ -317,6 +325,7 @@ export function VisualizerWorkspace<
     .join(', ');
 
   return (
+    <>
     <div className="viz-studio-shell viz-entrance mx-auto w-full max-w-[1480px] px-4 py-6 sm:px-6 lg:px-8">
       {/* Quiet breadcrumb & header */}
       <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -350,7 +359,7 @@ export function VisualizerWorkspace<
           <button
             type="button"
             onClick={() => setStudioPinned(!studioPinned)}
-            className="hidden h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] lg:inline-flex"
+            className="hidden h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] md:inline-flex"
             aria-pressed={studioPinned}
           >
             {studioPinned ? (
@@ -381,13 +390,18 @@ export function VisualizerWorkspace<
           <KpiStrip kpis={definition.kpis} computed={computed} />
 
           <div
-            className={`viz-stage-chart-card rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5 ${
+            ref={chartCardRef}
+            className={`viz-stage-chart-card rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 sm:p-4 lg:p-5 ${
               studioPinned ? 'viz-stage-chart-sticky' : ''
             }`}
             style={{ boxShadow: 'var(--shadow-card)' }}
           >
-            {definition.supportedViews.length > 1 && (
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+            <div
+              className={`mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-1.5 md:mb-3 md:pb-3 ${
+                definition.supportedViews.length <= 1 ? 'md:hidden' : ''
+              }`}
+            >
+              {definition.supportedViews.length > 1 ? (
                 <div
                   role="tablist"
                   aria-label="Chart visualization mode"
@@ -400,7 +414,7 @@ export function VisualizerWorkspace<
                       role="tab"
                       aria-selected={effectiveViewMode === mode}
                       onClick={() => setViewMode(mode)}
-                      className={`rounded-[4px] px-3 py-1 text-[12px] font-medium transition-colors ${
+                      className={`rounded-[4px] px-2.5 py-0.5 text-[11px] font-medium transition-colors md:px-3 md:py-1 md:text-[12px] ${
                         effectiveViewMode === mode
                           ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
@@ -410,11 +424,31 @@ export function VisualizerWorkspace<
                     </button>
                   ))}
                 </div>
-                <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+              ) : (
+                <span className="text-[11px] font-medium text-[var(--text-muted)] md:hidden">
+                  Chart
+                </span>
+              )}
+
+              <div className="flex items-center gap-2">
+                <span className="hidden font-mono-num text-[11px] text-[var(--text-muted)] md:inline">
                   2027 Level I · {lmLabels}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setStudioPinned(!studioPinned)}
+                  aria-pressed={studioPinned}
+                  className="inline-flex h-6 items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] md:hidden"
+                >
+                  {studioPinned ? (
+                    <PinOff className="h-3 w-3" strokeWidth={1.5} />
+                  ) : (
+                    <Pin className="h-3 w-3" strokeWidth={1.5} />
+                  )}
+                  {studioPinned ? 'Unpin' : 'Pin'}
+                </button>
               </div>
-            )}
+            </div>
 
             <div ref={chartContainerRef} className="viz-mobile-chart-box">
               <ChartComponent
@@ -423,30 +457,10 @@ export function VisualizerWorkspace<
                 viewMode={effectiveViewMode}
                 activeOverlays={activeOverlays}
                 onChangeParams={handleChangeParams}
-                height={isStackedViewport ? 310 : 400}
+                height={isStackedViewport ? 215 : 400}
               />
             </div>
           </div>
-        </div>
-
-        {/* Mobile Sheet Tabs (visible only < 768px) */}
-        <div className="viz-mobile-tabs" role="tablist" aria-label="Studio panel tabs">
-          {(['controls', 'formula', 'guide'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              aria-selected={mobileTab === tab}
-              onClick={() => setMobileTab(tab)}
-              className={`h-9 rounded-[6px] text-[13px] font-medium capitalize transition-colors ${
-                mobileTab === tab
-                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]'
-                  : 'text-[var(--text-secondary)] border border-transparent'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
         </div>
 
         {/* Right Inspector Column */}
@@ -482,5 +496,26 @@ export function VisualizerWorkspace<
         />
       </div>
     </div>
+
+    {/* Docked Mobile Sheet Tabs (rendered outside viz-studio-shell so position:fixed anchors to viewport) */}
+    <div className="viz-mobile-tabs" role="tablist" aria-label="Studio panel tabs">
+      {(['controls', 'formula', 'guide'] as const).map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === tab}
+          onClick={() => setMobileTab(tab)}
+          className={`h-9 rounded-[6px] text-[13px] font-medium capitalize transition-colors ${
+            mobileTab === tab
+              ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]'
+              : 'text-[var(--text-secondary)] border border-transparent'
+          }`}
+        >
+          {tab}
+        </button>
+      ))}
+    </div>
+    </>
   );
 }

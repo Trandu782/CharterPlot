@@ -59,14 +59,14 @@ function DeprAndOpmView({
     <div>
       <PlotFrame
         title="Annual depreciation expense and operating profit margin by method"
-        height={Math.max(height, 420)}
+        height={height <= 260 ? height : Math.max(height, 420)}
         margin={{ top: 24, right: 24, bottom: 56, left: 62 }}
       >
         {({ innerWidth, innerHeight, margin, isCompact }) => {
-          const bandGap = 40;
+          const bandGap = isCompact ? 26 : 40;
           const topHeight = Math.round((innerHeight - bandGap) * 0.56);
           const bottomTop = topHeight + bandGap;
-          const bottomHeight = Math.max(80, innerHeight - bottomTop);
+          const bottomHeight = Math.max(54, innerHeight - bottomTop);
 
           const xScale = scaleLinear<number>({
             domain: [1, Math.max(2, computed.usefulLife)],
@@ -431,7 +431,7 @@ function NbvAndDerecognitionView({
     <div>
       <PlotFrame
         title="Net book value decay versus salvage floor and disposal proceeds"
-        height={Math.max(height, 400)}
+        height={height <= 260 ? height : Math.max(height, 400)}
         margin={{ top: 24, right: 24, bottom: 56, left: 64 }}
       >
         {({ innerWidth, innerHeight, margin, isCompact }) => {
@@ -742,7 +742,7 @@ function PeerAssetAgeView({
     <div>
       <PlotFrame
         title="Peer PP&E total useful life decomposition: estimated age plus remaining life"
-        height={Math.max(height, 360)}
+        height={height <= 260 ? height : Math.max(height, 360)}
         margin={{ top: 28, right: 165, bottom: 56, left: 86 }}
       >
         {({ innerWidth, innerHeight, margin, isCompact }) => {

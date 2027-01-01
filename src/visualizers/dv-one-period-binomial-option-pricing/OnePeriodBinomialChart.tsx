@@ -92,7 +92,7 @@ export function OnePeriodBinomialChart({
           undefinedLabel="No-arbitrage violated (R_d < 1 + r < Rᵤ)"
           footnote="Hatched cells violate R_d < 1 + r < Rᵤ · Wider dispersion lifts both calls and puts"
           ariaLabel={`One-period binomial ${computed.isPut ? 'put' : 'call'} price heatmap across volatility spread and exercise price`}
-          height={Math.max(320, height - 48)}
+          height={height <= 260 ? height : Math.max(320, height - 48)}
           onSelectPoint={(spreadRaw, strikeRaw) => {
             const nextRu = Math.min(1.8, Math.max(1.02, Number((midReturn + 0.5 * spreadRaw).toFixed(3))));
             const nextRd = Math.min(0.98, Math.max(0.4, Number((midReturn - 0.5 * spreadRaw).toFixed(3))));

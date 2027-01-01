@@ -36,7 +36,7 @@ export function TwrMwrChart({
   computed,
   height = 460,
 }: VisualizerChartProps<TwrMwrParams, TwrMwrAnalytics>) {
-  const effectiveHeight = Math.max(height, 460);
+  const effectiveHeight = height <= 260 ? height : Math.max(height, 460);
   const timeline = computed.timeline;
   const curve = computed.npvCurvePoints;
   const [xMin, xMax] = computed.npvDomain;
@@ -72,11 +72,11 @@ export function TwrMwrChart({
         margin={{ top: 28, right: 24, bottom: 54, left: 66 }}
       >
         {({ innerWidth, innerHeight, margin, isCompact }) => {
-          const panelGap = isCompact ? 50 : 58;
-          const usableHeight = Math.max(180, innerHeight - panelGap);
+          const panelGap = isCompact ? 42 : 58;
+          const usableHeight = Math.max(100, innerHeight - panelGap);
           const topHeight = Math.round(usableHeight * 0.44);
           const bottomTop = topHeight + panelGap;
-          const bottomHeight = Math.max(110, usableHeight - topHeight);
+          const bottomHeight = Math.max(50, usableHeight - topHeight);
 
           // Scales for Top Panel (AUM & Cash-Flow Timeline)
           const tScale = scaleLinear<number>({
@@ -428,8 +428,8 @@ export function TwrMwrChart({
               <Group top={bottomTop}>
                 <text
                   x={0}
-                  y={-12}
-                  fontSize={12}
+                  y={isCompact ? -7 : -12}
+                  fontSize={isCompact ? 10.5 : 12}
                   fontFamily="var(--font-sans)"
                   fontWeight={500}
                   fill="var(--text-primary)"
