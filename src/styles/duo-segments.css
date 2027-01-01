@@ -18,6 +18,7 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+  align-self: start;
 }
 
 .viz-stage-sticky {
@@ -50,21 +51,27 @@
   }
 }
 
-/* Tablet & Unfolded Duo (768px - 1023px): Side-by-side 2-column split */
+/* Tablet & Unfolded Duo (768px - 1023px): Side-by-side 2-column split.
+   Let KpiStrip scroll naturally above and stick the chart card itself inside the full-height left track. */
 @media (max-width: 1023px) and (min-width: 768px) {
   .viz-studio-grid {
     grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
     gap: 16px;
   }
 
+  .viz-stage-column,
   .viz-stage-column.viz-stage-sticky {
+    position: static;
+    top: auto;
+    max-height: none;
+    overflow: visible;
+    align-self: stretch;
+  }
+
+  .viz-stage-chart-card.viz-stage-chart-desktop-pinned {
     position: sticky;
     top: 64px;
-    max-height: calc(100vh - 80px);
-    max-height: calc(100dvh - 80px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
+    z-index: 15;
   }
 
   .viz-inspector-column {
@@ -93,10 +100,19 @@
     position: sticky;
     top: 6px;
     z-index: 20;
-    max-height: clamp(210px, 36vh, 300px);
-    max-height: clamp(210px, 36dvh, 300px);
-    overflow: hidden;
     box-shadow: 0 10px 22px -12px rgba(31, 27, 22, 0.18);
+  }
+
+  .viz-chart-pinned-compact {
+    padding: 8px 10px;
+  }
+
+  .viz-chart-pinned-compact .viz-plot-frame ~ div {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.3;
+    row-gap: 2px;
+    column-gap: 10px;
   }
 
   .viz-mobile-chart-box {

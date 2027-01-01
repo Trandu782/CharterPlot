@@ -106,8 +106,10 @@ export function VisualizerWorkspace<
 
   const viewMode = useVisualizerUiStore((s) => s.viewMode);
   const setViewMode = useVisualizerUiStore((s) => s.setViewMode);
-  const studioPinned = useVisualizerUiStore((s) => s.studioPinned);
-  const setStudioPinned = useVisualizerUiStore((s) => s.setStudioPinned);
+  const desktopPinned = useVisualizerUiStore((s) => s.desktopPinned);
+  const setDesktopPinned = useVisualizerUiStore((s) => s.setDesktopPinned);
+  const mobilePinned = useVisualizerUiStore((s) => s.mobilePinned);
+  const setMobilePinned = useVisualizerUiStore((s) => s.setMobilePinned);
   const mobileTab = useVisualizerUiStore((s) => s.mobileTab);
   const setMobileTab = useVisualizerUiStore((s) => s.setMobileTab);
   const activeOverlays = useVisualizerUiStore((s) => s.activeOverlays);
@@ -234,12 +236,12 @@ export function VisualizerWorkspace<
       if (isStackedViewport && chartCardRef.current && typeof window !== 'undefined') {
         const rect = chartCardRef.current.getBoundingClientRect();
         const isOffScreen = rect.bottom < 80 || rect.top > window.innerHeight - 80;
-        if (!studioPinned || isOffScreen) {
+        if (!mobilePinned || isOffScreen) {
           chartCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }
     },
-    [cancelPendingParams, definition.parameters, isStackedViewport, studioPinned],
+    [cancelPendingParams, definition.parameters, isStackedViewport, mobilePinned],
   );
 
   const handleReset = useCallback(() => {
@@ -358,16 +360,16 @@ export function VisualizerWorkspace<
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => setStudioPinned(!studioPinned)}
+            onClick={() => setDesktopPinned(!desktopPinned)}
             className="hidden h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] md:inline-flex"
-            aria-pressed={studioPinned}
+            aria-pressed={desktopPinned}
           >
-            {studioPinned ? (
+            {desktopPinned ? (
               <PinOff className="h-4 w-4" strokeWidth={1.5} />
             ) : (
               <Pin className="h-4 w-4" strokeWidth={1.5} />
             )}
-            {studioPinned ? 'Unpin stage' : 'Pin stage'}
+            {desktopPinned ? 'Unpin stage' : 'Pin stage'}
           </button>
 
           <ExportPopover
@@ -386,14 +388,14 @@ export function VisualizerWorkspace<
       {/* Main Split-Pane Studio (adapts cleanly for Desktop, Tablet, Foldable Duo, Mobile) */}
       <div className="viz-studio-grid">
         {/* Primary Stage Column */}
-        <div className={`viz-stage-column ${studioPinned ? 'viz-stage-sticky' : ''}`}>
+        <div className={`viz-stage-column ${desktopPinned ? 'viz-stage-sticky' : ''}`}>
           <KpiStrip kpis={definition.kpis} computed={computed} />
 
           <div
             ref={chartCardRef}
             className={`viz-stage-chart-card rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 sm:p-4 lg:p-5 ${
-              studioPinned ? 'viz-stage-chart-sticky' : ''
-            }`}
+              mobilePinned ? 'viz-stage-chart-sticky viz-chart-pinned-compact' : ''
+            } ${desktopPinned ? 'viz-stage-chart-desktop-pinned' : ''}`}
             style={{ boxShadow: 'var(--shadow-card)' }}
           >
             <div
@@ -436,16 +438,16 @@ export function VisualizerWorkspace<
                 </span>
                 <button
                   type="button"
-                  onClick={() => setStudioPinned(!studioPinned)}
-                  aria-pressed={studioPinned}
+                  onClick={() => setMobilePinned(!mobilePinned)}
+                  aria-pressed={mobilePinned}
                   className="inline-flex h-6 items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] md:hidden"
                 >
-                  {studioPinned ? (
+                  {mobilePinned ? (
                     <PinOff className="h-3 w-3" strokeWidth={1.5} />
                   ) : (
                     <Pin className="h-3 w-3" strokeWidth={1.5} />
                   )}
-                  {studioPinned ? 'Unpin' : 'Pin'}
+                  {mobilePinned ? 'Unpin' : 'Pin'}
                 </button>
               </div>
             </div>
@@ -457,7 +459,7 @@ export function VisualizerWorkspace<
                 viewMode={effectiveViewMode}
                 activeOverlays={activeOverlays}
                 onChangeParams={handleChangeParams}
-                height={isStackedViewport ? 215 : 400}
+                height={isStackedViewport ? (mobilePinned ? 175 : 235) : 400}
               />
             </div>
           </div>

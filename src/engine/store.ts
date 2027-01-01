@@ -10,14 +10,16 @@ interface VisualizerUiState {
   formulaMode: 'symbolic' | 'values';
   activeStepId: string | null;
   activeOverlays: string[];
-  studioPinned: boolean;
+  desktopPinned: boolean;
+  mobilePinned: boolean;
   mobileTab: MobileTab;
   viewMode: ChartViewMode;
 
   setActiveVarKey: (varKey: string | null) => void;
   setFormulaMode: (mode: 'symbolic' | 'values') => void;
   setActiveStep: (stepId: string | null, overlays?: string[]) => void;
-  setStudioPinned: (pinned: boolean) => void;
+  setDesktopPinned: (pinned: boolean) => void;
+  setMobilePinned: (pinned: boolean) => void;
   setMobileTab: (tab: MobileTab) => void;
   setViewMode: (mode: ChartViewMode) => void;
   resetForVisualizer: () => void;
@@ -28,7 +30,8 @@ export const useVisualizerUiStore = create<VisualizerUiState>((set) => ({
   formulaMode: 'symbolic',
   activeStepId: null,
   activeOverlays: [],
-  studioPinned: true,
+  desktopPinned: true,
+  mobilePinned: false,
   mobileTab: 'controls',
   viewMode: 'primary-2d',
 
@@ -39,7 +42,8 @@ export const useVisualizerUiStore = create<VisualizerUiState>((set) => ({
       activeStepId,
       activeOverlays: overlays ?? state.activeOverlays,
     })),
-  setStudioPinned: (studioPinned) => set({ studioPinned }),
+  setDesktopPinned: (desktopPinned) => set({ desktopPinned }),
+  setMobilePinned: (mobilePinned) => set({ mobilePinned }),
   setMobileTab: (mobileTab) => set({ mobileTab }),
   setViewMode: (viewMode) => set({ viewMode }),
   resetForVisualizer: () =>

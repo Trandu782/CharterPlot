@@ -57,28 +57,36 @@ export function PlotFrame({
   }, []);
 
   const isCompact = measuredWidth < 460;
-  const effectiveMargin: PlotMargin = isCompact
-    ? {
-        top: Math.min(margin.top, 18),
-        right: Math.min(margin.right, 14),
-        bottom: Math.min(margin.bottom, 52),
-        left: Math.min(margin.left, 46),
-      }
-    : margin;
+  const isCompactHeight = height <= 220;
+  const compactBottom =
+    margin.bottom >= 40
+      ? Math.max(Math.min(margin.bottom, 62), 58)
+      : margin.bottom;
+  const effectiveMargin: PlotMargin =
+    isCompact || isCompactHeight
+      ? {
+          top: Math.min(margin.top, isCompactHeight ? 10 : 18),
+          right: Math.min(margin.right, 14),
+          bottom: isCompactHeight ? compactBottom : Math.min(margin.bottom, 60),
+          left: Math.min(margin.left, 46),
+        }
+      : margin;
 
-  const cappedMin = Math.min(minHeight, height);
-  const effectiveHeight = isCompact
-    ? height <= 260
-      ? height
-      : Math.max(cappedMin, Math.round(height * 0.76))
-    : height;
+  const effectiveMinHeight = Math.min(minHeight, height);
+  const effectiveHeight = isCompactHeight
+    ? height
+    : isCompact
+      ? height <= 260
+        ? height
+        : Math.max(effectiveMinHeight, Math.round(height * 0.76))
+      : height;
   const innerWidth = Math.max(120, measuredWidth - effectiveMargin.left - effectiveMargin.right);
-  const innerHeight = Math.max(100, effectiveHeight - effectiveMargin.top - effectiveMargin.bottom);
+  const innerHeight = Math.max(80, effectiveHeight - effectiveMargin.top - effectiveMargin.bottom);
 
   return (
     <div
       ref={wrapperRef}
-      className={`w-full select-none ${className}`}
+      className={`viz-plot-frame w-full select-none ${className}`}
       style={{ minHeight: effectiveHeight }}
     >
       <svg
